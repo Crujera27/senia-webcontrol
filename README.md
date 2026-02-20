@@ -151,4 +151,4 @@ This project is distributed under the AGPL-3.0 License. Refer to the [LICENSE](L
 
     You may have received a copy of the GNU Affero General Public License
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
-```# senia-webcontrol
+```
