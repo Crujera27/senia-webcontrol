@@ -1,0 +1,127 @@
+services:
+  mariadb:
+    image: mariadb:latest
+    container_name: swc-mariadb
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-senia-dev}
+      MYSQL_DATABASE: ${DB_NAME:-swc}
+      MYSQL_USER: ${DB_USER:-senia}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-senia-password}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mariadb_data:/var/lib/mysql
+      - ./server/migrations:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - swc-network
+    restart: unless-stopped
+
+  server:
+    build:
+      context: .
+      dockerfile: Dockerfile.server
+    container_name: swc-server
+    environment:
+      SERVER_PORT: 8080
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DB_HOST: mariadb
+      DB_PORT: 3306
+      DB_USER: ${DB_USER:-senia}
+      DB_PASSWORD: ${DB_PASSWORD:-senia-password}
+      DB_NAME: ${DB_NAME:-swc}
+      SMTP_HOST: ${SMTP_HOST:-localhost}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      ALERT_EMAIL: ${ALERT_EMAIL:-tic@ieslasenia.org}
+      RUNNER_RATE_LIMIT: ${RUNNER_RATE_LIMIT:-1000}
+      RUNNER_BATCH_SIZE_KB: ${RUNNER_BATCH_SIZE_KB:-1048576}
+      TOKEN_SECRET: ${TOKEN_SECRET:-dev-secret-change-in-prod}
+      # Teacher network configuration (flexible IP detection)
+      # TEACHER_NETWORK_PREFIX: Network prefix for teacher IPs (default: 192.168)
+      #   Example: TEACHER_NETWORK_PREFIX=172.20 for 172.20.X.Y networks
+      TEACHER_NETWORK_PREFIX: ${TEACHER_NETWORK_PREFIX:-172.20}
+      # TEACHER_IP_OCTET: Last octet identifying teacher devices (default: 253)
+      #   Used as: {TEACHER_NETWORK_PREFIX}.{classroom}.{TEACHER_IP_OCTET}
+      #   Example: TEACHER_IP_OCTET=22 for 192.168.{classroom}.22
+      TEACHER_IP_OCTET: ${TEACHER_IP_OCTET:-80}
+      
+      # OFFLINE CONFIGURATION (When Server is Unreachable)
+      # ---------------------------------------------------
+      # OFFLINE_STRATEGY: Determines behavior when the Runner cannot contact the Server.
+      #   - "keep_cache" (Default): Continue using the last known policy (e.g. if Games were allowed, keep allowing).
+      #   - "disable_blocking": FAIL OPEN. Allow all traffic (Anarchy Mode).
+      #   - "strict": FAIL SAFE. Enforce the full blocklist (Block Games, AI, Social, etc.).
+      OFFLINE_STRATEGY: ${OFFLINE_STRATEGY:-keep_cache}
+      
+      # OFFLINE_TIMEOUT_MINUTES: Maximum time (in minutes) to trust the cache before forcing "Safe Mode".
+      #   - 0 (Default): Infinite. Never expire the cache.
+      #   - > 0: After X minutes without a successful sync, force "strict" (Enforce full blocklist).
+      #   Example: Set to 60 to allow class to continue for 1 hour, then block everything if server is still down.
+      OFFLINE_TIMEOUT_MINUTES: ${OFFLINE_TIMEOUT_MINUTES:-0}
+      SSL_CERT_PATH: /app/certificates/swc-root-ca.crt
+      SSL_KEY_PATH: /app/certificates/swc-root-ca.key
+      SSL_CA_CERT_PATH: /app/certificates/swc-root-ca.crt
+      # AI Analysis Configuration
+      AI_MODELS: ${AI_MODELS:-llama3.2:1b,qwen2.5:1.5b,phi3:3.8b}
+      AI_ANALYSIS_THRESHOLD: ${AI_ANALYSIS_THRESHOLD:-2}
+      OLLAMA_HOST: ${OLLAMA_HOST:-http://ollama:11434}
+      # Blocked Hosts Configuration
+      KNOWN_HOSTS_URL: ${KNOWN_HOSTS_URL:-https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts}
+    ports:
+      - "8080:8080"
+      - "80:80"
+      - "443:443"
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    volumes:
+      - ./server/logs:/app/logs
+      - ./certificates:/app/certificates:ro
+    networks:
+      - swc-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: swc-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    environment:
+      - OLLAMA_HOST=0.0.0.0
+      - AI_MODELS=llama3.2:1b,qwen2.5:1.5b,phi3:3.8b
+      - AI_ANALYSIS_THRESHOLD=2
+    command: serve
+    networks:
+      - swc-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+volumes:
+  mariadb_data:
+    driver: local
+  ollama_data:
+    driver: local
+
+networks:
+  swc-network:
+    driver: bridge

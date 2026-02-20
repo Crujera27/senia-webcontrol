@@ -1,0 +1,9 @@
+{
+  "ManagedCertificates": [
+    {
+      "GUID": "{ies-la-senia-ca-guid}",
+      "Type": "Authority",
+      "X509": "/etc/ssl/certs/swc/swc-root-ca.crt"
+    }
+  ]
+}

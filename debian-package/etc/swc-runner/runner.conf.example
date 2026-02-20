@@ -1,0 +1,26 @@
+# Senia Web Control Runner Configuration
+# This is an example configuration file. Uncomment and modify settings as needed.
+# Most settings are auto-populated from server registration.
+
+# Teacher Context Detection (auto-populated from server during registration)
+# Defines how to identify teacher PCs in your network and automatically disable blocking for them
+# TEACHER_NETWORK_PREFIX=192.168    # Network prefix for teacher IPs (e.g., "192.168" for 192.168.x.x)
+# TEACHER_IP_OCTET=253              # Last octet of teacher IP (e.g., 253 for 192.168.X.253)
+# 
+# When a runner detects its IP matches this pattern, it automatically disables blocking (anarchy mode)
+# This allows teachers to freely access any content on their machines while enforcing policies on student machines
+# The runner checks local network interfaces on startup to detect teacher context
+# Log messages will show "TEACHER CONTEXT DETECTED" if the machine is identified as a teacher PC
+#
+# QUIC/HTTP3 Blocking
+# The runner automatically ensures UDP port 443 (QUIC/HTTP3) is blocked via iptables
+# This prevents bypassing content filters via HTTP/3 connections
+# The rule is checked and added on startup if it doesn't exist
+# Command used: iptables -A OUTPUT -p udp --dport 443 -m comment --comment "Block QUIC/HTTP3 - Senia Web Control" -j REJECT
+
+# Prevent overwriting teacher network configuration from server updates
+# Set to 'yes' to lock network configuration and ignore server updates
+# This is useful when you have specific network requirements that differ from server defaults
+# Accepted values: yes, no (default: no)
+# OLLAMA_HOST=http://127.0.0.1:11434  # Ollama server URL for AI analysis
+# TELEMETRY_SEND_INTERVAL=3600  # Send telemetry every hour (in seconds)

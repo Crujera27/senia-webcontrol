@@ -1,0 +1,15 @@
+[Unit]
+Description=Senia Web Control Service
+After=network.target dnsmasq.service
+Documentation=https://github.com/Crujera27/senia-webcontrol
+
+[Service]
+Type=simple
+ExecStart=/opt/swc-runner/runner
+Restart=on-failure
+RestartSec=5s
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

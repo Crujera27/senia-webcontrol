@@ -1,0 +1,42 @@
+FROM golang:1.25.5-alpine AS builder
+
+WORKDIR /app
+
+RUN apk add --no-cache git
+
+COPY server/go.mod server/go.sum ./
+
+RUN go mod download
+
+COPY server/ .
+
+COPY server/migrations /app/migrations
+
+RUN cd internal/templates && go run github.com/benbjohnson/ego/cmd/ego@v0.4.3 && cd ../..
+
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /app/server ./cmd/server
+
+FROM alpine:latest
+
+WORKDIR /app
+
+RUN apk add --no-cache ca-certificates wget
+
+COPY --from=builder /app/server /app/server
+
+COPY --from=builder /app/migrations /app/migrations
+
+COPY server/public /app/public
+
+EXPOSE 8080 80 443
+
+# Environment variable configuration
+# TEACHER_IP_OCTET: Last octet of teacher IP (default: 253)
+#   - Teachers are detected on IP pattern 192.168.{classroom}.{TEACHER_IP_OCTET}
+#   - Example: TEACHER_IP_OCTET=22 will match 192.168.{classroom}.22
+#   - Can be set when running the container: -e TEACHER_IP_OCTET=22
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
+    CMD wget --no-verbose --tries=1 --spider http://localhost:8080/health || exit 1
+
+CMD ["/app/server"]

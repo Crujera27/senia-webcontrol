@@ -1,0 +1,20 @@
+#!/bin/bash
+set -e
+
+case "$1" in
+    remove|upgrade|deconfigure)
+        systemctl stop swc.service 2>/dev/null || true
+        systemctl disable swc.service 2>/dev/null || true
+        systemctl stop dnsmasq.service 2>/dev/null || true
+        ;;
+    failed-upgrade)
+        # Nothing to do
+        ;;
+    *)
+        echo "prerm called with unknown argument '$1'" >&2
+        exit 1
+        ;;
+esac
+
+exit 0
+

@@ -1,0 +1,10 @@
+[Unit]
+Description=Senia Web Control User Updater every minute
+Requires=swc-update-who.service
+
+[Timer]
+OnBootSec=10sec
+OnUnitActiveSec=60sec
+
+[Install]
+WantedBy=timers.target

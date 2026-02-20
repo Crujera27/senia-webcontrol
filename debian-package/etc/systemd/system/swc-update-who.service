@@ -1,0 +1,13 @@
+[Unit]
+Description=Senia Web Control User Updater
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/who > /var/lib/swc/who.txt
+StandardOutput=null
+StandardError=null
+ExecStartPost=/bin/chmod 0640 /var/lib/swc/who.txt
+
+[Install]
+WantedBy=multi-user.target

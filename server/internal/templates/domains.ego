@@ -1,0 +1,153 @@
+<%
+package templates
+
+import (
+"io"
+"fmt"
+"swc/internal/models"
+)
+
+func RenderDomains(w io.Writer, userRole string, username string, domains []*models.Hostname, categories []*models.Category, page, totalPages, total int, search string) error {
+RenderLayout(w, "Blocked Domains", username, func() {
+%>
+    <div class="level">
+        <div class="level-left">
+            <div class="level-item">
+                <h1 class="title is-3">Blocked Domains Management</h1>
+            </div>
+        </div>
+        <div class="level-right">
+            <div class="level-item">
+                <% if userRole == "admin" { %>
+                <button class="button is-danger" onclick="document.getElementById('addDomainModal').classList.add('is-active')">
+                    <span class="icon"><i class="fas fa-plus"></i></span>
+                    <span>Add Domain</span>
+                </button>
+                <% } %>
+            </div>
+        </div>
+    </div>
+
+    <div class="box">
+        <form method="GET" action="/admin/domains">
+            <div class="field has-addons">
+                <div class="control is-expanded">
+                    <input class="input" type="text" name="search" placeholder="Search domains..." value="<%= search %>">
+                </div>
+                <div class="control">
+                    <button type="submit" class="button is-info">
+                        <span class="icon"><i class="fas fa-search"></i></span>
+                        <span>Search</span>
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <p class="has-text-grey mt-3">Showing <%= len(domains) %> of <%= total %> blocked domains</p>
+
+        <table class="table is-fullwidth is-hoverable is-striped mt-4">
+            <thead>
+                <tr>
+                    <th>Domain</th>
+                    <th>Type</th>
+                    <th>Category</th>
+                    <th>Visits</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% for _, domain := range domains { %>
+                <tr>
+                    <td><code><%= domain.Hostname %></code></td>
+                    <td><span class="tag is-light" style="color: #2a2a2a;"><%= domain.Type %></span></td>
+                    <td><span class="tag is-info" style="color: #2a2a2a;"><%= domain.Category %></span></td>
+                    <td><%= domain.Visits %></td>
+                    <td>
+                        <% if userRole == "admin" { %>
+                        <form method="POST" action="/admin/domains/remove" style="display:inline">
+                            <input type="hidden" name="domain" value="<%= domain.Hostname %>">
+                            <button type="submit" class="button is-small is-danger" onclick="return confirm('Remove <%= domain.Hostname %> from blocked list?')">
+                                <span class="icon"><i class="fas fa-trash"></i></span>
+                            </button>
+                        </form>
+                        <% } else { %>
+                        <span class="tag is-light">View Only</span>
+                        <% } %>
+                    </td>
+                </tr>
+                <% } %>
+            </tbody>
+        </table>
+
+        <% if totalPages > 1 { %>
+        <nav class="pagination is-centered mt-5" role="navigation">
+            <% if page > 1 { %>
+                <a href="/admin/domains?page=<%= page-1 %><% if search != "" { %>&search=<%= search %><% } %>" class="pagination-previous">Previous</a>
+            <% } else { %>
+                <a class="pagination-previous" disabled>Previous</a>
+            <% } %>
+            
+            <% if page < totalPages { %>
+                <a href="/admin/domains?page=<%= page+1 %><% if search != "" { %>&search=<%= search %><% } %>" class="pagination-next">Next page</a>
+            <% } else { %>
+                <a class="pagination-next" disabled>Next page</a>
+            <% } %>
+            
+            <ul class="pagination-list">
+                <% for i := 1; i <= totalPages; i++ { %>
+                    <% if i == page { %>
+                        <li><a class="pagination-link is-current"><%= i %></a></li>
+                    <% } else if i == 1 || i == totalPages || (i >= page-2 && i <= page+2) { %>
+                        <li><a href="/admin/domains?page=<%= i %><% if search != "" { %>&search=<%= search %><% } %>" class="pagination-link"><%= i %></a></li>
+                    <% } else if i == page-3 || i == page+3 { %>
+                        <li><span class="pagination-ellipsis">&hellip;</span></li>
+                    <% } %>
+                <% } %>
+            </ul>
+        </nav>
+        <% } %>
+    </div>
+
+    <% if userRole == "admin" { %>
+    <div id="addDomainModal" class="modal">
+        <div class="modal-background" onclick="document.getElementById('addDomainModal').classList.remove('is-active')"></div>
+        <div class="modal-card">
+            <header class="modal-card-head">
+                <p class="modal-card-title">Add Blocked Domain</p>
+                <button class="delete" type="button" onclick="document.getElementById('addDomainModal').classList.remove('is-active')"></button>
+            </header>
+            <section class="modal-card-body">
+                <form method="POST" action="/admin/domains/add" id="addDomainForm">
+                    <div class="field">
+                        <label class="label">Hostname or Pattern</label>
+                        <div class="control">
+                            <input class="input" type="text" name="domain" required placeholder="example.com, *.example.com, or chat.example.com">
+                        </div>
+                        <p class="help">Enter a domain name. Wildcard patterns (*.example.com) will be automatically detected.</p>
+                    </div>
+                    <div class="field">
+                        <label class="label">Category</label>
+                        <div class="control">
+                            <div class="select is-fullwidth">
+                                <select name="category" required>
+                                    <% for _, cat := range categories { %>
+                                    <option value="<%= cat.Name %>"><%= cat.Name %></option>
+                                    <% } %>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </section>
+            <footer class="modal-card-foot">
+                <button type="submit" form="addDomainForm" class="button is-danger">Add Domain</button>
+                <button type="button" class="button" onclick="document.getElementById('addDomainModal').classList.remove('is-active')">Cancel</button>
+            </footer>
+        </div>
+    </div>
+    <% } %>
+<% }) %>
+<%
+return nil
+}
+%>

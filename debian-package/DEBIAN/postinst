@@ -1,0 +1,137 @@
+#!/bin/bash
+set -e
+
+
+echo "Senia Web Control is free software licensed under the GNU Affero General Public License v3."
+echo "By installing or using this software, you agree to comply with the terms of that license."
+echo "A copy of the license is available at: https://www.gnu.org/licenses/agpl-3.0.html"
+echo ""
+echo "IMPORTANT NOTICE: This software is distributed free of charge. If you were asked to pay for it, you may have been the victim of a fraudulent sale."
+echo "If you paid for this software, take the following steps immediately:"
+echo "  1) Contact your payment provider or bank to request a chargeback or refund."
+echo "  2) Preserve any receipts, vendor information, and correspondence as evidence."
+echo "  3) Report the incident to your local consumer protection authority or law enforcement, as appropriate."
+echo ""
+echo "This notice is provided to help you recover funds and report fraud; it does not substitute for legal advice."
+echo "Installation will continue automatically in 5 seconds..."
+sleep 5
+chown root:root /etc/sudoers.d/senia-webcontrol
+chmod 0440 /etc/sudoers.d/senia-webcontrol
+chown root:root /etc/sudoers.d/swc-dnsmasq
+chmod 0440 /etc/sudoers.d/swc-dnsmasq
+
+mkdir -p /var/lib/swc
+touch /var/lib/swc/blocked-domains.txt
+chmod 644 /var/lib/swc/blocked-domains.txt
+
+touch /var/log/dnsmasq.log
+chmod 644 /var/log/dnsmasq.log
+chown root:root /var/log/dnsmasq.log
+
+find /home -type f \( -name "TransportSecurity" -o -name "SiteSecurityServiceState.txt" -o -name "SiteSecurityServiceState.bin" \) -delete 2>/dev/null || true
+
+if [ -f /etc/ssl/certs/swc/swc-root-ca.crt ]; then
+    mkdir -p /usr/local/share/ca-certificates/swc
+    cp /etc/ssl/certs/swc/swc-root-ca.crt /usr/local/share/ca-certificates/swc/swc-root-ca.crt
+    
+    if command -v update-ca-certificates &>/dev/null; then
+        update-ca-certificates --fresh
+    fi
+fi
+
+if ! dpkg -l | grep -q p11-kit; then
+    apt-get update -qq
+    apt-get install -y -qq p11-kit p11-kit-modules
+fi
+
+mkdir -p /usr/lib/x86_64-linux-gnu/nss
+ln -sf /usr/lib/x86_64-linux-gnu/pkcs11/p11-kit-trust.so /usr/lib/x86_64-linux-gnu/nss/libnssckbi.so
+
+mkdir -p /usr/lib/firefox/distribution
+mkdir -p /usr/lib/firefox-esr/distribution
+
+echo "Setting up Senia Web Control..."
+mkdir -p /var/lib/swc
+
+systemctl daemon-reload
+systemctl enable swc-update-who.timer
+systemctl start swc-update-who.timer
+
+/usr/bin/who > /var/lib/swc/who.txt 2>/dev/null || true
+chmod 0640 /var/lib/swc/who.txt
+
+mkdir -p /etc/NetworkManager/conf.d
+
+mkdir -p /etc/swc
+if [ ! -f /etc/swc/runner.conf ]; then
+    cat > /etc/swc/runner.conf << 'EOF'
+# Senia Web Control Runner Configuration
+# Edit this file to configure the server URL
+SERVER_URL=http://127.0.0.1:8080
+EOF
+fi
+
+if [ -n "$SERVER_URL" ]; then
+    sed -i "s|^SERVER_URL=.*|SERVER_URL=$SERVER_URL|" /etc/swc/runner.conf
+fi
+
+chmod 644 /etc/swc/runner.conf
+systemctl stop dnsmasq.service 2>/dev/null || true
+systemctl stop systemd-resolved.socket 2>/dev/null || true
+systemctl stop systemd-resolved.service 2>/dev/null || true
+systemctl stop NetworkManager 2>/dev/null || true
+
+sleep 2
+
+if ss -tulpn | grep ":53 " | grep -v ":5353" > /dev/null 2>&1; then
+    fuser -k 53/udp 2>/dev/null || true
+    fuser -k 53/tcp 2>/dev/null || true
+    sleep 2
+fi
+
+if ss -tulpn | grep ":53 " | grep -v ":5353" > /dev/null 2>&1; then
+    echo "ERROR: Port 53 is still in use!" >&2
+    ss -tulpn | grep ":53 " >&2
+    exit 1
+fi
+
+if [ ! -f "/usr/lib/systemd/resolved.conf.d/20-use-dnsmasq.conf" ]; then
+    echo "ERROR: systemd-resolved config file not found!" >&2
+    ls -la /usr/lib/systemd/resolved.conf.d/ || true
+    exit 1
+fi
+
+systemctl daemon-reload
+
+if systemctl is-active --quiet NetworkManager; then
+    systemctl restart NetworkManager
+    sleep 2
+fi
+
+systemctl start systemd-resolved.service
+
+sleep 3
+
+if ss -tulpn | grep "systemd-resolve" | grep ":53" > /dev/null 2>&1; then
+    echo "ERROR: systemd-resolved is still listening on port 53!" >&2
+    exit 1
+fi
+
+systemctl start dnsmasq.service
+
+if ! systemctl is-active --quiet dnsmasq.service; then
+    echo "ERROR: dnsmasq failed to start" >&2
+    exit 1
+fi
+ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
+
+systemctl enable systemd-resolved.service
+systemctl enable dnsmasq.service
+
+systemctl daemon-reload
+systemctl restart dnsmasq.service
+systemctl enable swc.service 2>/dev/null || true
+systemctl restart swc.service
+
+echo "Installation complete"
+exit 0

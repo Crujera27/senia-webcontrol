@@ -1,0 +1,8 @@
+/var/log/dnsmasq.log {
+    daily
+    rotate 2
+    copytruncate
+    missingok
+    notifempty
+    create 0644 root root
+}

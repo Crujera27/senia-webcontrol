@@ -1,0 +1,265 @@
+<%
+package templates
+
+import (
+"io"
+"swc/internal/models"
+"swc/internal/database"
+"fmt"
+"strings"
+)
+
+func RenderDashboard(w io.Writer, username string, userRole string, stats *database.DashboardStats, topDomains []*models.Hostname, runners []*models.Runner, latestIncidents []*models.BlockIncident, searchQuery string) error {
+RenderLayout(w, "Dashboard", username, func() {
+%>
+    <div class="columns is-multiline">
+        <div class="column is-3">
+            <div class="box stat-card has-text-centered">
+                <div class="level">
+                    <div class="level-item">
+                        <div class="stat-icon is-primary">
+                            <i class="fas fa-server"></i>
+                        </div>
+                    </div>
+                </div>
+                <p class="heading">Total Runners</p>
+                <p class="title" id="stat-total-runners"><%= stats.TotalRunners %></p>
+            </div>
+        </div>
+        <div class="column is-3">
+            <div class="box stat-card has-text-centered">
+                <div class="level">
+                    <div class="level-item">
+                        <div class="stat-icon is-success">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                    </div>
+                </div>
+                <p class="heading">Active Runners</p>
+                <p class="title" id="stat-active-runners"><%= stats.ActiveRunners %></p>
+            </div>
+        </div>
+        <div class="column is-3">
+            <div class="box stat-card has-text-centered">
+                <div class="level">
+                    <div class="level-item">
+                        <div class="stat-icon is-danger">
+                            <i class="fas fa-ban"></i>
+                        </div>
+                    </div>
+                </div>
+                <p class="heading">Blocked Requests</p>
+                <p class="title" id="stat-blocked-requests"><%= stats.BlockedRequests %></p>
+            </div>
+        </div>
+        <div class="column is-3">
+            <div class="box stat-card has-text-centered">
+                <div class="level">
+                    <div class="level-item">
+                        <div class="stat-icon is-info">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                    </div>
+                </div>
+                <p class="heading">Queued for Sync</p>
+                <p class="title" id="stat-queued-runners"><%= stats.QueuedRunners %></p>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        @keyframes flash-alert {
+            0%, 100% { background-color: transparent; }
+            50% { background-color: rgba(255, 193, 7, 0.3); }
+        }
+        .new-incident {
+            animation: flash-alert 1.5s ease-in-out infinite;
+        }
+    </style>
+
+    <audio id="alarm-sound" preload="auto" loop>
+        <source src="/static/alarm.mp3" type="audio/mpeg">
+    </audio>
+
+    <div class="box">
+        <div class="level">
+            <div class="level-left">
+                <div class="level-item">
+                    <h2 class="title is-4">Latest Blocked Incidents <span class="tag is-success" id="ws-status">●</span></h2>
+                </div>
+            </div>
+            <div class="level-right">
+                <div class="level-item">
+                    <div class="field">
+                        <div class="control">
+                            <div class="select">
+                                <select id="classroom-filter">
+                                    <option value="">All Classrooms</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="level-item">
+                    <button class="button is-warning" id="ack-btn" style="display: none; margin-right: 10px;" onclick="acknowledgeAlert()">
+                        <span class="icon"><i class="fas fa-check"></i></span>
+                        <span>ACK</span>
+                    </button>
+                    <button class="button is-danger" id="ws-ack-btn" style="display: none; margin-right: 10px;" onclick="acknowledgeWsAlert()">
+                        <span class="icon"><i class="fas fa-wifi"></i></span>
+                        <span>ACK WS</span>
+                    </button>
+                    <button class="button is-light" id="mute-btn" onclick="toggleMute()">
+                        <span class="icon"><i class="fas fa-volume-up" id="mute-icon"></i></span>
+                        <span id="mute-text">Mute</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <table class="table is-fullwidth is-hoverable is-striped">
+            <thead>
+                <tr>
+                    <th>Time</th>
+                    <th>Runner</th>
+                    <th>Domain</th>
+                    <th>Active Users</th>
+                    <th>Client IP</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="incidents-tbody">
+                <% for _, incident := range latestIncidents { %>
+                <tr>
+                    <td><%= incident.BlockedAt.Format("2006-01-02 15:04:05") %></td>
+                    <td><strong><%= incident.RunnerHostname %></strong></td>
+                    <td><code><%= incident.Hostname %></code></td>
+                    <td>
+                        <% if incident.ActiveUsers != "" { %>
+                            <% users := strings.Split(incident.ActiveUsers, ",") %>
+                            <% for _, user := range users { %>
+                                <span class="tag is-info is-light"><%= user %></span>
+                            <% } %>
+                        <% } else { %>
+                            <span class="tag is-light">No users</span>
+                        <% } %>
+                    </td>
+                    <td><%= incident.ClientIP %></td>
+                    <td>
+                        <button class="button is-small is-info" onclick="viewRunner('<%= incident.RunnerHostname %>')">
+                            <span class="icon"><i class="fas fa-eye"></i></span>
+                            <span>View</span>
+                        </button>
+                    </td>
+                </tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+
+    <script src="/static/dashboard.js"></script>
+
+    <div class="box">
+        <div class="level">
+            <div class="level-left">
+                <div class="level-item">
+                    <h2 class="title is-4">Runner Status</h2>
+                </div>
+            </div>
+            <div class="level-right">
+                <div class="level-item">
+                    <form method="get" action="/admin/dashboard">
+                        <div class="field has-addons">
+                            <div class="control">
+                                <input class="input" type="text" name="search" placeholder="Search hostname..." value="<%= searchQuery %>">
+                            </div>
+                            <div class="control">
+                                <button class="button is-info" type="submit">
+                                    <span class="icon"><i class="fas fa-search"></i></span>
+                                    <span>Search</span>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <table class="table is-fullwidth is-hoverable is-striped">
+            <thead>
+                <tr>
+                    <th>Hostname</th>
+                    <th>Runner ID</th>
+                    <th>Status</th>
+                    <th>Last Seen</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% for _, runner := range runners { %>
+                <% if searchQuery == "" || strings.Contains(strings.ToLower(runner.Hostname), strings.ToLower(searchQuery)) { %>
+                <tr>
+                    <td><strong><%= runner.Hostname %></strong></td>
+                    <td><code><%= runner.ID[:8] %>...</code></td>
+                    <td>
+                        <% if runner.Status == "active" { %>
+                            <span class="tag is-success">Active</span>
+                        <% } else { %>
+                            <span class="tag is-warning"><%= runner.Status %></span>
+                        <% } %>
+                    </td>
+                    <td><%= runner.LastSeen.Format("2006-01-02 15:04:05") %></td>
+                    <td>
+                        <a href="/admin/runner?id=<%= runner.ID %>" class="button is-small is-info">
+                            <span class="icon"><i class="fas fa-eye"></i></span>
+                            <span>View</span>
+                        </a>
+                    </td>
+                </tr>
+                <% } %>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="box">
+        <h2 class="title is-4">Top Blocked Domains</h2>
+        <table class="table is-fullwidth is-hoverable is-striped">
+            <thead>
+                <tr>
+                    <th>Domain</th>
+                    <th>Category</th>
+                    <th>Blocks</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% for _, domain := range topDomains { %>
+                <tr>
+                    <td><%= domain.Hostname %></td>
+                    <td><span class="tag is-info"><%= domain.Category %></span></td>
+                    <td><%= domain.Visits %></td>
+                </tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+<% }) %>
+<script>
+function extractClassroom(hostname) {
+    const parts = hostname.split('-');
+    if (parts.length >= 2) {
+        return parts.slice(0, -1).join('-');
+    }
+    return hostname;
+}
+
+const allClassrooms = new Set();
+<% for _, runner := range runners { %>
+allClassrooms.add(extractClassroom("<%= runner.Hostname %>"));
+<% } %>
+
+// Make it available to dashboard.js
+window.allClassrooms = allClassrooms;
+</script>
+<%
+return nil
+}
+%>

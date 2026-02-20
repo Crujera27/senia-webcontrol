@@ -1,0 +1,7 @@
+{
+  "CACertificates": [
+    {
+      "CACertificate": "/usr/local/share/ca-certificates/swc/swc-root-ca.crt"
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+senia ALL=(ALL) NOPASSWD: /bin/systemctl reload dnsmasq
+senia ALL=(ALL) NOPASSWD: /bin/systemctl restart dnsmasq

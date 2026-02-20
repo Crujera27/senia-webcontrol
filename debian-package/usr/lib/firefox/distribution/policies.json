@@ -1,0 +1,36 @@
+{
+  "policies": {
+    "Proxy": {
+      "Mode": "none",
+      "Locked": true
+    },
+    "Certificates": {
+      "Install": [
+        "/usr/local/share/ca-certificates/swc/swc-root-ca.crt"
+      ],
+      "ImportEnterpriseRoots": true
+    },
+    "Preferences": {
+      "browser.ml.chat.enabled": {
+        "Value": false,
+        "Status": "locked"
+      },
+      "browser.ml.enable": {
+        "Value": false,
+        "Status": "locked"
+      },
+      "browser.ml.chat.sidebar": {
+        "Value": false,
+        "Status": "locked"
+      },
+      "browser.ml.chat.shortcuts": {
+        "Value": false,
+        "Status": "locked"
+      },
+      "browser.ml.chat.page": {
+        "Value": false,
+        "Status": "locked"
+      }
+    }
+  }
+}

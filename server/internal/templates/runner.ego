@@ -1,0 +1,309 @@
+<%
+package templates
+
+import (
+	"fmt"
+	"io"
+	"swc/internal/models"
+	"swc/internal/database"
+)
+
+func RenderRunner(w io.Writer, runner *models.Runner, stats *database.RunnerStats, activity []*models.RequestLog, userSessions []*models.UserSession, blockIncidents []*models.BlockIncident, search string, usernameFilter string, username string, serverBlocklistHash string) error {
+	RenderLayout(w, "Runner Details", username, func() {
+%>
+    <nav class="breadcrumb" aria-label="breadcrumbs">
+        <ul>
+            <li><a href="/dashboard">Dashboard</a></li>
+            <li class="is-active"><a href="#" aria-current="page"><%= runner.Hostname %></a></li>
+        </ul>
+    </nav>
+
+    <div class="level">
+        <div class="level-left">
+            <div class="level-item">
+                <div>
+                    <h1 class="title is-3"><i class="fas fa-server"></i> <%= runner.Hostname %></h1>
+                    <p class="subtitle is-6 has-text-grey">Runner ID: <code><%= runner.ID %></code></p>
+                </div>
+            </div>
+        </div>
+        <div class="level-right">
+            <div class="level-item">
+                <% if runner.Status == "active" { %>
+                    <span class="tag is-success is-large">
+                        <span class="icon"><i class="fas fa-check-circle"></i></span>
+                        <span>Active</span>
+                    </span>
+                <% } else { %>
+                    <span class="tag is-danger is-large">
+                        <span class="icon"><i class="fas fa-times-circle"></i></span>
+                        <span><%= runner.Status %></span>
+                    </span>
+                <% } %>
+            </div>
+        </div>
+    </div>
+
+    <div class="box">
+        <div class="columns">
+            <div class="column">
+                <div class="field">
+                    <label class="label has-text-grey">Last Seen</label>
+                    <p class="is-size-5"><i class="far fa-clock"></i> <%= runner.LastSeen.Format("2006-01-02 15:04:05") %></p>
+                </div>
+            </div>
+            <div class="column">
+                <div class="field">
+                    <label class="label has-text-grey">Created At</label>
+                    <p class="is-size-5"><i class="far fa-calendar-plus"></i> <%= runner.CreatedAt.Format("2006-01-02 15:04:05") %></p>
+                </div>
+            </div>
+            <div class="column">
+                <div class="field">
+                    <label class="label has-text-grey">Version</label>
+                    <p class="is-size-5"><i class="fas fa-code-branch"></i> <%= runner.Version %></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="columns">
+        <div class="column">
+            <div class="box has-text-centered">
+                <div class="stat-icon is-primary" style="margin: 0 auto 1rem auto;">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <p class="heading">Total Requests</p>
+                <p class="title is-2"><%= stats.TotalRequests %></p>
+            </div>
+        </div>
+        <div class="column">
+            <div class="box has-text-centered">
+                <div class="stat-icon is-danger" style="margin: 0 auto 1rem auto;">
+                    <i class="fas fa-ban"></i>
+                </div>
+                <p class="heading">Blocked Requests</p>
+                <p class="title is-2"><%= stats.BlockedRequests %></p>
+            </div>
+        </div>
+        <div class="column">
+            <div class="box has-text-centered">
+                <div class="stat-icon is-info" style="margin: 0 auto 1rem auto;">
+                    <i class="far fa-clock"></i>
+                </div>
+                <p class="heading">Last Request</p>
+                <p class="title is-4">
+                    <% if stats.LastRequest != nil { %>
+                        <%= stats.LastRequest.Format("15:04:05") %>
+                    <% } else { %>
+                        Never
+                    <% } %>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="box">
+        <h2 class="title is-4"><i class="fas fa-shield-alt"></i> Blocklist Status</h2>
+        <div class="columns">
+            <div class="column">
+                <div class="field">
+                    <label class="label has-text-grey">Server Blocklist Hash</label>
+                    <p class="is-size-5"><code><%= serverBlocklistHash %></code></p>
+                </div>
+            </div>
+            <div class="column">
+                <div class="field">
+                    <label class="label has-text-grey">Runner Blocklist Hash</label>
+                    <p class="is-size-5">
+                        <% if runner.BlocklistVersion != "" { %>
+                            <code><%= runner.BlocklistVersion %></code>
+                        <% } else { %>
+                            <span class="has-text-grey">Not reported</span>
+                        <% } %>
+                    </p>
+                </div>
+            </div>
+            <div class="column">
+                <div class="field">
+                    <label class="label has-text-grey">Sync Status</label>
+                    <p class="is-size-5">
+                        <% if runner.BlocklistVersion == serverBlocklistHash { %>
+                            <span class="tag is-success">In Sync</span>
+                        <% } else if runner.BlocklistVersion == "" { %>
+                            <span class="tag is-warning">Unknown</span>
+                        <% } else { %>
+                            <span class="tag is-danger">Out of Sync</span>
+                        <% } %>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="box">
+        <h2 class="title is-4"><i class="fas fa-users"></i> User Sessions</h2>
+        <% if len(userSessions) == 0 { %>
+            <article class="message is-info">
+                <div class="message-body">
+                    <i class="fas fa-info-circle"></i> No user sessions recorded yet for this runner. Sessions will appear here once users log in.
+                </div>
+            </article>
+        <% } else { %>
+        <div class="table-container">
+            <table class="table is-fullwidth is-hoverable is-striped">
+                <thead>
+                    <tr>
+                        <th><i class="fas fa-user"></i> Username</th>
+                        <th><i class="far fa-clock"></i> First Seen</th>
+                        <th><i class="far fa-clock"></i> Last Seen</th>
+                        <th><i class="fas fa-hourglass-half"></i> Session Duration</th>
+                        <th><i class="fas fa-signal"></i> Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% for _, session := range userSessions { 
+                        duration := session.LastSeen.Sub(session.FirstSeen)
+                        totalMinutes := int(duration.Minutes())
+                        totalSeconds := int(duration.Seconds())
+                        hours := totalMinutes / 60
+                        minutes := totalMinutes - (hours * 60)
+                        seconds := totalSeconds - (totalMinutes * 60)
+                        var durationStr string
+                        if hours > 0 {
+                            durationStr = fmt.Sprintf("%dh %dm %ds", hours, minutes, seconds)
+                        } else if minutes > 0 {
+                            durationStr = fmt.Sprintf("%dm %ds", minutes, seconds)
+                        } else {
+                            durationStr = fmt.Sprintf("%ds", seconds)
+                        }
+                    %>
+                    <tr>
+                        <td><strong><%= session.Username %></strong></td>
+                        <td><%= session.FirstSeen.Format("2006-01-02 15:04:05") %></td>
+                        <td><%= session.LastSeen.Format("2006-01-02 15:04:05") %></td>
+                        <td><span class="tag is-info is-light"><%= durationStr %></span></td>
+                        <td>
+                            <% if session.IsActive { %>
+                                <span class="tag is-success">
+                                    <span class="icon"><i class="fas fa-circle"></i></span>
+                                    <span>Active</span>
+                                </span>
+                            <% } else { %>
+                                <span class="tag is-light">
+                                    <span class="icon"><i class="far fa-circle"></i></span>
+                                    <span>Inactive</span>
+                                </span>
+                            <% } %>
+                        </td>
+                    </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+        <% } %>
+    </div>
+
+    <div class="box">
+        <div class="level">
+            <div class="level-left">
+                <div class="level-item">
+                    <h2 class="title is-4"><i class="fas fa-history"></i> Recent Activity (Blocked Access Attempts)</h2>
+                </div>
+            </div>
+        </div>
+        
+        <form method="GET" class="mb-4">
+            <div class="field is-grouped">
+                <div class="control has-icons-left is-expanded">
+                    <input class="input" type="text" name="search" placeholder="Search by domain..." value="<%= search %>">
+                    <span class="icon is-left">
+                        <i class="fas fa-search"></i>
+                    </span>
+                </div>
+                <div class="control has-icons-left" style="width: 200px;">
+                    <div class="select is-fullwidth">
+                        <select name="user">
+                            <option value="">All Users</option>
+                            <% for _, session := range userSessions { %>
+                                <option value="<%= session.Username %>" <% if usernameFilter == session.Username { %>selected<% } %>><%= session.Username %></option>
+                            <% } %>
+                        </select>
+                    </div>
+                    <span class="icon is-left">
+                        <i class="fas fa-user"></i>
+                    </span>
+                </div>
+                <div class="control">
+                    <button type="submit" class="button is-primary">
+                        <span class="icon"><i class="fas fa-filter"></i></span>
+                        <span>Filter</span>
+                    </button>
+                </div>
+                <% if search != "" || usernameFilter != "" { %>
+                <div class="control">
+                    <a href="?" class="button is-light">
+                        <span class="icon"><i class="fas fa-times"></i></span>
+                        <span>Clear</span>
+                    </a>
+                </div>
+                <% } %>
+            </div>
+        </form>
+
+        <% if len(blockIncidents) == 0 { %>
+            <article class="message is-info">
+                <div class="message-body">
+                    <% if search != "" || usernameFilter != "" { %>
+                        <i class="fas fa-info-circle"></i> No blocked access attempts found matching your filters.
+                    <% } else { %>
+                        <i class="fas fa-info-circle"></i> No blocked access attempts recorded yet for this runner. Activity will appear here when users try to access blocked sites.
+                    <% } %>
+                </div>
+            </article>
+        <% } else { %>
+        <div class="table-container">
+            <table class="table is-fullwidth is-hoverable is-striped">
+                <thead>
+                    <tr>
+                        <th><i class="far fa-clock"></i> Time</th>
+                        <th><i class="fas fa-globe"></i> Domain</th>
+                        <th><i class="fas fa-users"></i> Active Users</th>
+                        <th><i class="fas fa-map-marker-alt"></i> Client IP</th>
+                        <th><i class="fas fa-fingerprint"></i> Incident ID</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% for _, incident := range blockIncidents { %>
+                    <tr>
+                        <td><%= incident.BlockedAt.Format("2006-01-02 15:04:05") %></td>
+                        <td>
+                            <span class="tag is-danger">
+                                <span class="icon"><i class="fas fa-ban"></i></span>
+                                <span><code><%= incident.Hostname %></code></span>
+                            </span>
+                        </td>
+                        <td>
+                            <% if incident.ActiveUsers != "" { %>
+                                <span class="tag is-info">
+                                    <span class="icon"><i class="fas fa-user"></i></span>
+                                    <span><%= incident.ActiveUsers %></span>
+                                </span>
+                            <% } else { %>
+                                <span class="has-text-grey-light"><i>No users logged</i></span>
+                            <% } %>
+                        </td>
+                        <td><%= incident.ClientIP %></td>
+                        <td><code style="font-size: 0.75rem;"><%= incident.BlockID %></code></td>
+                    </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+        <% } %>
+    </div>
+<% }) %>
+<%
+	return nil
+}
+%>

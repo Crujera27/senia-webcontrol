@@ -1,0 +1,136 @@
+<%
+package templates
+
+import (
+"io"
+"swc/internal/models"
+)
+
+func RenderLayout(w io.Writer, title string, username string, content func()) error {
+%>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title %> - Senia Web Control</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body { background: #0a0a0a; }
+        .navbar { 
+            box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+            background: #1a1a1a !important;
+        }
+        .navbar-item { color: #e5e5e5 !important; }
+        .navbar-item:hover { background: #2a2a2a !important; }
+        .navbar-brand strong { color: #dc2626; font-size: 1.2rem; }
+        .content-wrapper { padding: 2rem 1.5rem; }
+        .stat-card { transition: transform 0.2s; }
+        .stat-card:hover { transform: translateY(-4px); }
+        .stat-icon { width: 60px; height: 60px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; color: white; }
+        .stat-icon.is-primary { background: linear-gradient(135deg, #dc2626, #991b1b); }
+        .stat-icon.is-success { background: linear-gradient(135deg, #10b981, #059669); }
+        .stat-icon.is-danger { background: linear-gradient(135deg, #ef4444, #dc2626); }
+        .stat-icon.is-info { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+        .box { background: #1a1a1a; color: #e5e5e5; }
+        .table { background: #1a1a1a; color: #e5e5e5; }
+        .table thead { background: #2a2a2a; }
+        .table tbody tr:hover { background: #2a2a2a; }
+        .title, .subtitle { color: #e5e5e5 !important; }
+        .input, .select select { background: #2a2a2a; color: #e5e5e5; border-color: #3a3a3a; }
+        .input:focus, .select select:focus { border-color: #dc2626; }
+        .modal-card-head, .modal-card-body, .modal-card-foot { background: #1a1a1a; color: #e5e5e5; }
+        .label { color: #e5e5e5; }
+        .footer { background: #1a1a1a; color: #999; border-top: 1px solid #2a2a2a; }
+    </style>
+</head>
+<body>
+    <nav class="navbar" role="navigation">
+        <div class="container is-fluid">
+            <div class="navbar-brand">
+                <a class="navbar-item" href="/dashboard">
+                    <strong>Senia Web Control</strong>
+                </a>
+                <a role="button" class="navbar-burger" data-target="navbarMenu">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </a>
+            </div>
+            <div id="navbarMenu" class="navbar-menu">
+                <div class="navbar-start">
+                    <a class="navbar-item" href="/dashboard">
+                        <span class="icon"><i class="fas fa-home"></i></span>
+                        <span>Dashboard</span>
+                    </a>
+                    <a class="navbar-item" href="/admin/domains">
+                        <span class="icon"><i class="fas fa-ban"></i></span>
+                        <span>Blocked Domains</span>
+                    </a>
+                    <a class="navbar-item" href="/admin/users">
+                        <span class="icon"><i class="fas fa-users"></i></span>
+                        <span>Users</span>
+                    </a>
+                </div>
+                <div class="navbar-end">
+                    <div class="navbar-item has-dropdown is-hoverable">
+                        <a class="navbar-link">
+                            <span class="icon"><i class="fas fa-user-circle"></i></span>
+                            <span><%= username %></span>
+                        </a>
+                        <div class="navbar-dropdown is-right">
+                            <a class="navbar-item" href="/change-password">
+                                <span class="icon"><i class="fas fa-key"></i></span>
+                                <span>Change Password</span>
+                            </a>
+                            <hr class="navbar-divider">
+                            <a class="navbar-item" href="/logout">
+                                <span class="icon"><i class="fas fa-sign-out-alt"></i></span>
+                                <span>Logout</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="content-wrapper">
+        <div class="container is-fluid">
+            <% content() %>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="content has-text-centered">
+			<p><strong>Senia Web Control <%= models.CurrentMetadata.Version %></strong></p>
+            <p class="mt-2">Made with ❤️ for <a href="http://ieslasenia.org">IES la Sénia</a> by <a href="https://crujera.net">Ángel Crujera</a></p>
+			<p class="mt-3">
+				<a href="https://bulma.io">
+					<img src="https://bulma.io/assets/images/made-with-bulma--white.png" alt="Made with Bulma" width="128" height="24">
+				</a>
+			</p>
+        </div>
+    </footer>
+
+    <script>
+        // Mobile navbar burger
+        document.addEventListener('DOMContentLoaded', () => {
+            const burger = document.querySelector('.navbar-burger');
+            const menu = document.getElementById('navbarMenu');
+            if (burger) {
+                burger.addEventListener('click', () => {
+                    burger.classList.toggle('is-active');
+                    menu.classList.toggle('is-active');
+                });
+            }
+        });
+    </script>
+</body>
+</html>
+<%
+	return nil
+}
+%>

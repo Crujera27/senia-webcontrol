@@ -1,0 +1,171 @@
+<%
+package templates
+
+import (
+"io"
+"swc/internal/models"
+)
+
+func RenderUsers(w io.Writer, users []*models.User, currentUserID int, username string) error {
+RenderLayout(w, "User Management", username, func() {
+%>
+    <div class="level">
+        <div class="level-left">
+            <div class="level-item">
+                <h1 class="title is-3">User Management</h1>
+            </div>
+        </div>
+        <div class="level-right">
+            <div class="level-item">
+                <button class="button is-danger" onclick="document.getElementById('addUserModal').classList.add('is-active')">
+                    <span class="icon"><i class="fas fa-user-plus"></i></span>
+                    <span>Add User</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="box">
+        <table class="table is-fullwidth is-hoverable is-striped">
+            <thead>
+                <tr>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% for _, user := range users { %>
+                <tr>
+                    <td><strong><%= user.Username %></strong></td>
+                    <td><%= user.Email %></td>
+                    <td><span class="tag is-<% if user.Role == "admin" { %>danger<% } else { %>info<% } %>"><%= user.Role %></span></td>
+                    <td><%= user.CreatedAt.Format("2006-01-02 15:04") %></td>
+                    <td>
+                        <% if user.ID != currentUserID { %>
+                        <div class="buttons">
+                            <button class="button is-small is-info" onclick="editUser(<%= user.ID %>, '<%= user.Username %>', '<%= user.Email %>', '<%= user.Role %>')">
+                                <span class="icon"><i class="fas fa-edit"></i></span>
+                            </button>
+                            <form method="POST" action="/admin/users/delete" style="display:inline">
+                                <input type="hidden" name="user_id" value="<%= user.ID %>">
+                                <button type="submit" class="button is-small is-danger" onclick="return confirm('Delete user <%= user.Username %>?')">
+                                    <span class="icon"><i class="fas fa-trash"></i></span>
+                                </button>
+                            </form>
+                        </div>
+                        <% } else { %>
+                        <span class="tag is-warning">Current User</span>
+                        <% } %>
+                    </td>
+                </tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+
+    <div id="addUserModal" class="modal">
+        <div class="modal-background" onclick="document.getElementById('addUserModal').classList.remove('is-active')"></div>
+        <div class="modal-card">
+            <header class="modal-card-head">
+                <p class="modal-card-title">Add User</p>
+                <button class="delete" type="button" onclick="document.getElementById('addUserModal').classList.remove('is-active')"></button>
+            </header>
+            <section class="modal-card-body">
+                <form method="POST" action="/admin/users/add" id="addUserForm">
+                    <div class="field">
+                        <label class="label">Username</label>
+                        <div class="control">
+                            <input class="input" type="text" name="username" required>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label class="label">Email</label>
+                        <div class="control">
+                            <input class="input" type="email" name="email" required>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label class="label">Password</label>
+                        <div class="control">
+                            <input class="input" type="password" name="password" required minlength="8">
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label class="label">Role</label>
+                        <div class="control">
+                            <div class="select is-fullwidth">
+                                <select name="role" required>
+                                    <option value="viewer">Viewer</option>
+                                    <option value="admin">Admin</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </section>
+            <footer class="modal-card-foot">
+                <button type="submit" form="addUserForm" class="button is-danger">Add User</button>
+                <button type="button" class="button" onclick="document.getElementById('addUserModal').classList.remove('is-active')">Cancel</button>
+            </footer>
+        </div>
+    </div>
+
+    <div id="editUserModal" class="modal">
+        <div class="modal-background" onclick="document.getElementById('editUserModal').classList.remove('is-active')"></div>
+        <div class="modal-card">
+            <header class="modal-card-head">
+                <p class="modal-card-title">Edit User</p>
+                <button class="delete" type="button" onclick="document.getElementById('editUserModal').classList.remove('is-active')"></button>
+            </header>
+            <section class="modal-card-body">
+                <form method="POST" action="/admin/users/edit" id="editUserForm">
+                    <input type="hidden" id="edit_user_id" name="user_id">
+                    <div class="field">
+                        <label class="label">Username</label>
+                        <div class="control">
+                            <input class="input" type="text" id="edit_username" name="username" required>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label class="label">Email</label>
+                        <div class="control">
+                            <input class="input" type="email" id="edit_email" name="email" required>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label class="label">Role</label>
+                        <div class="control">
+                            <div class="select is-fullwidth">
+                                <select id="edit_role" name="role" required>
+                                    <option value="viewer">Viewer</option>
+                                    <option value="admin">Admin</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </section>
+            <footer class="modal-card-foot">
+                <button type="submit" form="editUserForm" class="button is-danger">Update User</button>
+                <button type="button" class="button" onclick="document.getElementById('editUserModal').classList.remove('is-active')">Cancel</button>
+            </footer>
+        </div>
+    </div>
+
+    <script>
+        function editUser(id, username, email, role) {
+            document.getElementById('edit_user_id').value = id;
+            document.getElementById('edit_username').value = username;
+            document.getElementById('edit_email').value = email;
+            document.getElementById('edit_role').value = role;
+            document.getElementById('editUserModal').classList.add('is-active');
+        }
+    </script>
+<% }) %>
+<%
+return nil
+}
+%>

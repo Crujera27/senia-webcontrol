@@ -1,0 +1,5 @@
+# Allow all users to run senia-webcontrol (teacher panel) without password
+%sudo ALL=(ALL) NOPASSWD: /usr/bin/senia-webcontrol
+
+# Allow all users in sudo group to run senia-webcontrol-admin (admin commands) without password
+%sudo ALL=(ALL) NOPASSWD: /usr/bin/senia-webcontrol-admin

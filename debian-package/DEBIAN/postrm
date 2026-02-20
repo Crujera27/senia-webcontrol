@@ -1,0 +1,58 @@
+#!/bin/bash
+set -e
+
+case "$1" in
+    remove|purge)
+        rm -f /etc/ssl/certs/swc/swc-root-ca.crt
+        rmdir /etc/ssl/certs/swc 2>/dev/null || true
+        
+        rm -f /usr/local/share/ca-certificates/swc/swc-root-ca.crt
+        rmdir /usr/local/share/ca-certificates/swc 2>/dev/null || true
+        
+        rm -f /usr/local/share/ca-certificates/firefox/swc-root-ca.crt
+        rmdir /usr/local/share/ca-certificates/firefox 2>/dev/null || true
+        
+        if command -v update-ca-certificates &>/dev/null; then
+            update-ca-certificates --fresh
+        fi
+        
+        rm -f /etc/NetworkManager/conf.d/99-ignore-dhcp-dns.conf
+        
+        rm -f /etc/dnsmasq.d/10-upstream-dns.conf
+        rm -f /etc/dnsmasq.d/20-blocked-domains.conf
+        rm -f /etc/dnsmasq.d/30-ipv6-disable.conf
+        
+        rm -f /usr/lib/systemd/resolved.conf.d/20-use-dnsmasq.conf
+        
+        rm -rf /etc/swc
+        
+        if [ "$1" = "purge" ]; then
+            rm -rf /var/lib/swc
+        fi
+        
+        if [ -L /etc/resolv.conf ]; then
+            CURRENT_TARGET=$(readlink /etc/resolv.conf)
+            if [ "$CURRENT_TARGET" = "/run/systemd/resolve/stub-resolv.conf" ]; then
+                rm -f /etc/resolv.conf
+                ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
+            fi
+        fi
+        
+        systemctl daemon-reload 2>/dev/null || true
+        systemctl restart NetworkManager 2>/dev/null || true
+        sleep 2
+        systemctl restart systemd-resolved 2>/dev/null || true
+        sleep 2
+        systemctl restart dnsmasq 2>/dev/null || true
+        ;;
+    upgrade)
+        ;;
+    failed-upgrade|abort-install|abort-upgrade|disappear)
+        ;;
+    *)
+        echo "postrm called with unknown argument '$1'" >&2
+        exit 1
+        ;;
+esac
+
+exit 0

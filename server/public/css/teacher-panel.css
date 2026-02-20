@@ -1,0 +1,520 @@
+/* Teacher Panel Dark Theme */
+body {
+    background-color: #1a1a1a !important;
+    color: #e5e5e5 !important;
+    min-height: 100vh;
+}
+
+/* Dark theme overrides for Bulma */
+.hero.is-danger {
+    background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+}
+
+.card {
+    background-color: #2a2a2a !important;
+    border: 1px solid #3a3a3a;
+}
+
+.card-header {
+    background-color: #2a2a2a !important;
+    border-bottom: 1px solid #3a3a3a;
+}
+
+.card-header-title {
+    color: #e5e5e5 !important;
+}
+
+.box {
+    background-color: #2a2a2a !important;
+    border: 1px solid #3a3a3a !important;
+    color: #e5e5e5 !important;
+}
+
+.select select {
+    background-color: #2a2a2a !important;
+    border-color: #3a3a3a !important;
+    color: #f5f5f5 !important;
+}
+
+.select select option {
+    background-color: #2a2a2a !important;
+    color: #f5f5f5 !important;
+}
+
+.select select:hover {
+    border-color: #4a4a4a !important;
+}
+
+.select select:focus {
+    border-color: #dc2626 !important;
+    box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.1) !important;
+}
+
+.input {
+    background-color: #2a2a2a !important;
+    border-color: #3a3a3a !important;
+    color: #e5e5e5 !important;
+}
+
+.input:hover {
+    border-color: #4a4a4a !important;
+}
+
+.input:focus {
+    border-color: #dc2626 !important;
+    box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.1) !important;
+}
+
+.input::placeholder {
+    color: #666 !important;
+}
+
+.has-text-grey {
+    color: #a0a0a0 !important;
+}
+
+.tag.is-light {
+    background-color: #3a3a3a !important;
+    color: #e5e5e5 !important;
+}
+
+.footer {
+    background-color: #1a1a1a !important;
+    border-top: 1px solid #3a3a3a;
+    padding: 1.5rem 1.5rem 1.5rem;
+}
+
+/* Status indicator */
+.tag.is-success {
+    background-color: #059669 !important;
+    color: white !important;
+    border: 2px solid #10b981 !important;
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.4) !important;
+}
+
+.tag.is-danger {
+    background-color: #dc2626 !important;
+    color: white !important;
+    border: 2px solid #ef4444 !important;
+}
+
+.has-text-success {
+    color: #22c55e !important;
+}
+
+/* Level styling for dark theme */
+.level-item {
+    color: #e5e5e5;
+}
+
+/* Custom button styling */
+.button.is-danger {
+    background-color: #dc2626;
+    border-color: #dc2626;
+    color: white;
+    font-weight: 600;
+}
+
+.button.is-danger:hover {
+    background-color: #b91c1c;
+    border-color: #b91c1c;
+}
+
+.button.is-danger:disabled {
+    background-color: #4a4a4a;
+    border-color: #4a4a4a;
+    color: #666;
+}
+
+/* Header controls styling */
+.header-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+}
+
+.search-control {
+    flex: 1;
+    min-width: 200px;
+}
+
+.button-group {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.ack-btn, .mute-btn {
+    min-width: 70px;
+    height: 2.25em;
+    padding: 0 0.75em;
+    font-size: 0.875rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    border-radius: 4px;
+    transition: all 0.2s;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ack-btn {
+    background: #ef4444;
+    color: white;
+    border: none;
+    animation: pulse-ack 1s infinite;
+    box-shadow: 0 2px 8px rgba(239, 68, 68, 0.3);
+}
+
+.ack-btn:hover {
+    background: #dc2626;
+    transform: scale(1.05);
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.5);
+}
+
+.mute-btn {
+    background: #2a2a2a;
+    color: #e5e5e5;
+    border: 1px solid #3a3a3a;
+}
+
+.mute-btn:hover {
+    background: #3a3a3a;
+    border-color: #4a4a4a;
+}
+
+.mute-btn.muted {
+    background: #ef4444;
+    color: white;
+    border-color: #dc2626;
+}
+
+/* Specific button styling for IDs to override Bulma */
+#ack-btn {
+    background: #ef4444 !important;
+    color: white !important;
+    border: none !important;
+    animation: pulse-ack 1s infinite;
+    box-shadow: 0 2px 8px rgba(239, 68, 68, 0.3);
+    margin: 0 !important;
+}
+
+#ack-btn:hover {
+    background: #dc2626 !important;
+    transform: scale(1.05);
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.5);
+}
+
+#muteBtn {
+    background: #363636 !important;
+    color: #f5f5f5 !important;
+    border: 1px solid #4a4a4a !important;
+    margin: 0 !important;
+}
+
+#muteBtn:hover {
+    background: #4a4a4a !important;
+    border-color: #5a5a5a !important;
+}
+
+#muteBtn.muted {
+    background: #ef4444 !important;
+    color: white !important;
+    border-color: #dc2626 !important;
+}
+
+/* Buttons container to keep them together */
+.buttons {
+    margin: 0 !important;
+    gap: 0.5rem;
+}
+
+.buttons .button {
+    margin: 0 !important;
+}
+
+@keyframes pulse-ack {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.8; }
+}
+
+/* Responsive adjustments */
+@media screen and (max-width: 768px) {
+    .header-controls {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .search-control {
+        min-width: unset;
+    }
+    
+    .button-group {
+        justify-content: center;
+    }
+}
+
+/* Modal styling for dark theme */
+.modal-card {
+    background-color: #2a2a2a !important;
+    color: #e5e5e5 !important;
+}
+
+.modal-card-head {
+    background-color: #2a2a2a !important;
+    border-bottom-color: #3a3a3a !important;
+}
+
+.modal-card-title {
+    color: #e5e5e5 !important;
+}
+
+.modal-card-body {
+    background-color: #2a2a2a !important;
+}
+
+.modal-card-foot {
+    background-color: #2a2a2a !important;
+    border-top-color: #3a3a3a !important;
+}
+
+.delete {
+    background-color: #3a3a3a !important;
+}
+
+.delete:hover {
+    background-color: #4a4a4a !important;
+}
+
+/* Policy toggle buttons */
+.policy-toggle {
+    background-color: #dc2626 !important;
+    color: white !important;
+    border-color: #dc2626 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 1rem !important;
+    height: auto !important;
+    min-height: 3.5rem !important;
+    transition: all 0.3s ease !important;
+    position: relative !important;
+}
+
+.policy-toggle:hover {
+    background-color: #b91c1c !important;
+    border-color: #b91c1c !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.3) !important;
+}
+
+.policy-toggle.is-allowed {
+    background-color: #10b981 !important;
+    border-color: #10b981 !important;
+    color: white !important;
+}
+
+.policy-toggle.is-allowed:hover {
+    background-color: #059669 !important;
+    border-color: #059669 !important;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3) !important;
+}
+
+.policy-toggle.is-warning {
+    background-color: #f59e0b !important;
+    border-color: #f59e0b !important;
+    color: white !important;
+}
+
+.policy-toggle.is-warning:hover {
+    background-color: #d97706 !important;
+    border-color: #d97706 !important;
+    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3) !important;
+}
+
+.policy-toggle.is-warning.is-allowed {
+    background-color: #ef4444 !important;
+    border-color: #ef4444 !important;
+}
+
+.policy-toggle .icon {
+    font-size: 1.5rem !important;
+}
+
+.policy-label {
+    font-weight: 600 !important;
+    font-size: 1.1rem !important;
+    margin: 0 auto !important;
+}
+
+.policy-status {
+    font-weight: 600 !important;
+    font-size: 0.9rem !important;
+    opacity: 0.9 !important;
+    background-color: rgba(255, 255, 255, 0.2);
+    padding: 0.25rem 0.75rem;
+    border-radius: 15px;
+}
+
+.label {
+    color: #e5e5e5 !important;
+    font-weight: 600 !important;
+}
+
+.help {
+    color: #a0a0a0 !important;
+}
+
+.help.has-text-warning {
+    color: #fbbf24 !important;
+}
+
+/* Loading state for policy buttons */
+.policy-toggle.is-loading {
+    pointer-events: none;
+    opacity: 0.7;
+}
+
+.policy-toggle.is-loading::after {
+    content: '';
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    margin: auto;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    border-top-color: white;
+    animation: spin 1s ease-in-out infinite;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes slideIn {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+/* Compact incident styling */
+.box:hover {
+    background-color: #2a2a2a !important;
+    border-color: #ef4444 !important;
+    transition: all 0.2s ease;
+}
+
+.incident-info-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.incident-info-row > span {
+    white-space: nowrap;
+}
+
+/* Modal policy button styling */
+.modal-card {
+    background-color: #2a2a2a !important;
+    color: #e5e5e5 !important;
+}
+
+.modal-card-head {
+    background-color: #2a2a2a !important;
+    border-bottom: 1px solid #3a3a3a !important;
+}
+
+.modal-card-title {
+    color: #e5e5e5 !important;
+}
+
+.modal-card-body {
+    background-color: #2a2a2a !important;
+}
+
+.modal-card-foot {
+    background-color: #2a2a2a !important;
+    border-top: 1px solid #3a3a3a !important;
+}
+
+.label {
+    color: #e5e5e5 !important;
+    font-weight: 600;
+}
+
+.help {
+    color: #a0a0a0 !important;
+}
+
+.help.has-text-warning {
+    color: #f39c12 !important;
+}
+
+.buttons.has-addons .button {
+    background-color: #363636 !important;
+    color: #e5e5e5 !important;
+    border-color: #4a4a4a !important;
+    min-width: 100px;
+    font-weight: 600;
+}
+
+.buttons.has-addons .button:hover {
+    background-color: #4a4a4a !important;
+    border-color: #5a5a5a !important;
+}
+
+.buttons.has-addons .button.is-selected {
+    background-color: #dc2626 !important;
+    color: white !important;
+    border-color: #dc2626 !important;
+}
+
+.buttons.has-addons .button.is-warning {
+    background-color: #f39c12 !important;
+    color: #1a1a1a !important;
+    border-color: #f39c12 !important;
+}
+
+.buttons.has-addons .button.is-warning.is-selected {
+    background-color: #e67e22 !important;
+    border-color: #e67e22 !important;
+}
+
+.notification.is-warning {
+    background-color: rgba(243, 156, 18, 0.1) !important;
+    border-left: 3px solid #f39c12;
+    color: #f39c12 !important;
+}
+
+.notification.is-warning strong {
+    color: #f39c12 !important;
+}
+
+/* Delete button styling for modal */
+.delete {
+    background-color: #4a4a4a !important;
+}
+
+.delete:hover {
+    background-color: #dc2626 !important;
+}
+
+@media screen and (max-width: 768px) {
+    .incident-info-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+    }

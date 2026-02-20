@@ -1,0 +1,10 @@
+Package: senia-webcontrol
+Version: 1.0.0
+Section: admin
+Priority: optional
+Architecture: amd64
+Maintainer: Ángel Crujera <me@crujera.net>
+Depends: systemd, curl, openssl, ca-certificates, libnss3-tools, dnsmasq
+Description: Senia Web Control Distributed Web Content Control System
+ Senia Web Control es un sistema distribuido para controlar contenido web
+ en redes educativas.

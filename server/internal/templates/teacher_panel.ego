@@ -1,0 +1,370 @@
+<%
+package templates
+
+import (
+"io"
+"strconv"
+)
+
+type TeacherPanelData struct {
+ClassroomNumber  int
+CurrentProfile   string
+IsTeacherOnline  bool
+ProfilesJSON     string
+IncidentsJSON    string
+}
+
+func RenderTeacherPanel(w io.Writer, data TeacherPanelData) error {
+%><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Panel - Classroom <%= strconv.Itoa(data.ClassroomNumber) %></title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/css/teacher-panel.css">
+</head>
+<body>
+    <!-- Header Section -->
+    <section class="hero is-danger">
+        <div class="hero-body py-4">
+            <div class="container">
+                <div class="level">
+                    <div class="level-left">
+                        <div class="level-item">
+                            <h1 class="title is-4 has-text-white mb-0">
+                                <i class="fas fa-chalkboard-teacher mr-2"></i>
+                                Senia Web Control
+                            </h1>
+                        </div>
+                    </div>
+                    <div class="level-right">
+                        <div class="level-item">
+                            <span class="tag is-light is-medium">
+                                <i class="fas fa-door-open mr-2"></i>
+                                Classroom <%= strconv.Itoa(data.ClassroomNumber) %>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <section class="section py-5">
+        <div class="container">
+            <div class="columns">
+                <!-- Content Policy Column -->
+                <div class="column is-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <p class="card-header-title has-text-danger">
+                                <i class="fas fa-filter mr-2"></i>
+                                Content Policy
+                            </p>
+                        </div>
+                        <div class="card-content">
+                            <div class="field mb-4">
+                                <label class="label is-size-7 has-text-grey-light">STATUS</label>
+                                <span class="tag is-danger" id="statusIndicator" data-status-indicator>
+                                    <i class="fas fa-circle mr-2" style="font-size: 0.7rem;"></i>
+                                    Disconnected
+                                </span>
+                            </div>
+
+                            <% if data.CurrentProfile != "" { %>
+                            <div class="field mb-4">
+                                <label class="label is-size-7 has-text-grey-light">CURRENT POLICY</label>
+                                <p class="has-text-success has-text-weight-semibold"><%= data.CurrentProfile %></p>
+                            </div>
+                            <% } %>
+
+                            <div class="field mb-2">
+                                <div class="control">
+                                    <button type="button" id="openPolicyModal" class="button is-danger is-fullwidth">
+                                        <span class="icon">
+                                            <i class="fas fa-cog"></i>
+                                        </span>
+                                        <span>Policy Settings</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="field">
+                                <div class="control">
+                                    <button type="button" id="openAdvancedModal" class="button is-warning is-fullwidth">
+                                        <span class="icon">
+                                            <i class="fas fa-sliders-h"></i>
+                                        </span>
+                                        <span>Advanced Options</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Incidents Column -->
+                <div class="column is-8">
+                    <div class="card">
+                        <div class="card-header">
+                            <p class="card-header-title has-text-danger">
+                                <i class="fas fa-exclamation-triangle mr-2"></i>
+                                Recent Incidents
+                            </p>
+                        </div>
+                        <div class="card-content">
+                            <div class="level mb-4">
+                                <div class="level-left">
+                                    <div class="level-item">
+                                        <div class="field has-addons">
+                                            <div class="control has-icons-left">
+                                                <input type="text" id="searchIncidents" class="input" placeholder="Search computers...">
+                                                <span class="icon is-small is-left">
+                                                    <i class="fas fa-search"></i>
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="level-right">
+                                    <div class="level-item">
+                                        <div class="buttons">
+                                            <button type="button" id="ack-btn" class="button is-danger" style="display: none;">
+                                                <span class="icon is-small">
+                                                    <i class="fas fa-bell"></i>
+                                                </span>
+                                                <span>ACK</span>
+                                            </button>
+                                            <button type="button" id="muteBtn" class="button is-dark">
+                                                <span class="icon is-small">
+                                                    <i class="fas fa-volume-mute"></i>
+                                                </span>
+                                                <span>Mute</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="incidents-container" id="incidentsContainer">
+                                <div class="notification is-light has-text-centered">
+                                    <i class="fas fa-hourglass-end has-text-grey mb-2" style="font-size: 2rem;"></i>
+                                    <p class="has-text-grey">No incidents yet</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <audio id="alarm-sound" preload="auto" loop>
+        <source src="/static/alarm.mp3" type="audio/mpeg">
+    </audio>
+
+    <audio id="voice-alarm" preload="auto">
+        <source src="/static/voiceAlarm.mp3" type="audio/mpeg">
+    </audio>
+
+    <script src="/js/teacher-panel.js"></script>
+<% %>    <script>
+        window.TEACHER_PANEL_DATA = {
+            classroom: <% io.WriteString(w, strconv.Itoa(data.ClassroomNumber)) %>,
+            isOnline: <% if data.IsTeacherOnline { %>true<% } else { %>false<% } %>,
+            profiles: <% io.WriteString(w, data.ProfilesJSON) %>,
+            incidents: <% io.WriteString(w, data.IncidentsJSON) %>
+        };
+        document.addEventListener('DOMContentLoaded', function() {
+            const data = window.TEACHER_PANEL_DATA;
+            new TeacherPanel(data.classroom, data.isOnline, data.profiles, data.incidents);
+        });
+    </script>
+
+    <!-- Advanced Options Modal -->
+    <div id="advancedModal" class="modal">
+        <div class="modal-background"></div>
+        <div class="modal-card">
+            <header class="modal-card-head">
+                <p class="modal-card-title">
+                    <i class="fas fa-sliders-h mr-2"></i>
+                    Advanced Options - Classroom <%= strconv.Itoa(data.ClassroomNumber) %>
+                </p>
+                <button class="delete" aria-label="close" id="closeAdvancedModal"></button>
+            </header>
+            <section class="modal-card-body">
+                <div class="content">
+                    <div class="field">
+                        <label class="label has-text-weight-bold">
+                            <i class="fas fa-redo mr-2 has-text-warning"></i>
+                            Restart Student Browsers
+                        </label>
+                        <p class="mb-3 is-size-7 has-text-grey">Gracefully restart all active web browsers on student computers. Sessions are saved before restart.</p>
+                        <div class="box has-background-warning-light">
+                            <div class="notification is-warning is-light">
+                                <span class="icon-text">
+                                    <span class="icon"><i class="fas fa-info-circle"></i></span>
+                                    <span class="is-size-7">
+                                        <strong>What happens:</strong>
+                                        <ul class="ml-4 mt-2">
+                                            <li>Sends SIGTERM to active browsers (Firefox, Chromium)</li>
+                                            <li>Waits 2 seconds for session saving</li>
+                                            <li>Automatically relaunches only the browsers that were active</li>
+                                            <li>Student browsing history and sessions are preserved</li>
+                                        </ul>
+                                    </span>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="field is-grouped is-grouped-multiline mt-4">
+                            <div class="control">
+                                <button type="button" id="restartBrowsersBtn" class="button is-warning">
+                                    <span class="icon">
+                                        <i class="fas fa-redo"></i>
+                                    </span>
+                                    <span>Restart Browsers</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <footer class="modal-card-foot">
+                <button id="closeAdvancedModalFooter" class="button">
+                    <span>Close</span>
+                </button>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Policy Settings Modal -->
+    <div id="policyModal" class="modal">
+        <div class="modal-background"></div>
+        <div class="modal-card">
+            <header class="modal-card-head">
+                <p class="modal-card-title">
+                    <i class="fas fa-shield-alt mr-2"></i>
+                    Policy Settings - Classroom <%= strconv.Itoa(data.ClassroomNumber) %>
+                </p>
+                <button class="delete" aria-label="close" id="closePolicyModal"></button>
+            </header>
+            <section class="modal-card-body">
+                <div class="content">
+                    <!-- Policy Reset Notice -->
+                    <div class="notification is-danger is-light mb-4">
+                        <span class="icon-text">
+                            <span class="icon"><i class="fas fa-exclamation-triangle"></i></span>
+                            <span class="is-size-7">
+                                <strong>Warning:</strong> When you close this panel, all custom policies will be <strong>immediately reset to the default classroom profile</strong>.
+                            </span>
+                        </span>
+                    </div>
+                    
+                    <div class="field">
+                        <label class="label">AI Services</label>
+                        <div class="buttons has-addons is-centered">
+                            <button class="button" data-policy="ai" data-status="allowed">
+                                <span class="icon"><i class="fas fa-check"></i></span>
+                                <span>Allow</span>
+                            </button>
+                            <button id="toggleAi" class="button is-danger is-selected" data-policy="ai" data-status="blocked">
+                                <span class="icon"><i class="fas fa-ban"></i></span>
+                                <span>Block</span>
+                            </button>
+                        </div>
+                        <p class="help is-size-7">ChatGPT, Claude, Gemini, and other AI platforms</p>
+                    </div>
+
+                    <div class="field">
+                        <label class="label">Gaming Platforms</label>
+                        <div class="buttons has-addons is-centered">
+                            <button class="button" data-policy="games" data-status="allowed">
+                                <span class="icon"><i class="fas fa-check"></i></span>
+                                <span>Allow</span>
+                            </button>
+                            <button id="toggleGames" class="button is-danger is-selected" data-policy="games" data-status="blocked">
+                                <span class="icon"><i class="fas fa-ban"></i></span>
+                                <span>Block</span>
+                            </button>
+                        </div>
+                        <p class="help is-size-7">SteamDB, Unblocked games...</p>
+                    </div>
+
+                    <div class="field">
+                        <label class="label">Social Media</label>
+                        <div class="buttons has-addons is-centered">
+                            <button class="button" data-policy="social" data-status="allowed">
+                                <span class="icon"><i class="fas fa-check"></i></span>
+                                <span>Allow</span>
+                            </button>
+                            <button id="toggleSocial" class="button is-danger is-selected" data-policy="social" data-status="blocked">
+                                <span class="icon"><i class="fas fa-ban"></i></span>
+                                <span>Block</span>
+                            </button>
+                        </div>
+                        <p class="help is-size-7">WhatsApp, Telegram...</p>
+                    </div>
+
+                    <div class="field">
+                        <label class="label">Manual Blocks</label>
+                        <div class="buttons has-addons is-centered" id="manualBlocksGroup">
+                            <button class="button is-selected" data-policy="manual" data-status="enabled">
+                                <span class="icon"><i class="fas fa-shield-alt"></i></span>
+                                <span>Enabled</span>
+                            </button>
+                            <button class="button is-danger" data-policy="manual" data-status="disabled">
+                                <span class="icon"><i class="fas fa-times"></i></span>
+                                <span>Disabled</span>
+                            </button>
+                        </div>
+                        <p class="help is-size-7">Admin-added manual blocks</p>
+                    </div>
+
+                    <div class="field">
+                        <label class="label">All Content</label>
+                        <div class="buttons has-addons is-centered">
+                            <button id="toggleAnarchy" class="button is-warning" data-policy="anarchy" data-status="enabled">
+                                <span class="icon"><i class="fas fa-unlock"></i></span>
+                                <span>Anarchy Mode</span>
+                            </button>
+                            <button class="button is-selected" data-policy="anarchy" data-status="disabled">
+                                <span class="icon"><i class="fas fa-lock"></i></span>
+                                <span>Filtered</span>
+                            </button>
+                        </div>
+                        <p class="help is-size-7 has-text-warning">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            Disables all content filtering and manual blocks
+                        </p>
+                    </div>
+                </div>
+            </section>
+            <footer class="modal-card-foot">
+                <button id="applyPolicyChanges" class="button is-success">
+                    <i class="fas fa-check"></i>
+                    <span>Apply Changes</span>
+                </button>
+                <button id="cancelPolicyChanges" class="button">
+                    <span>Cancel</span>
+                </button>
+            </footer>
+        </div>
+    </div>
+
+    <footer class="footer has-background-dark">
+        <div class="content has-text-centered has-text-light">
+            <p><strong class="has-text-light">Senia Web Control <%= "v1.0.0" %></strong></p>
+            <p class="mt-2">Made with ❤️ for <a href="http://ieslasenia.org" class="has-text-danger">IES la Sénia</a> by <a href="https://crujera.net" class="has-text-danger">Ángel Crujera</a></p>
+            <p class="mt-3">
+                <a href="https://bulma.io">
+                    <img src="https://bulma.io/assets/images/made-with-bulma--white.png" alt="Made with Bulma" width="128" height="24">
+                </a>
+            </p>
+        </div>
+    </footer>
+</body>
+</html>
+<% return nil } %>

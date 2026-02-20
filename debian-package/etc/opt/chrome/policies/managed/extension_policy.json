@@ -1,0 +1,12 @@
+{
+  "ExtensionSettings": {
+    "*": {
+      "installation_mode": "blocked",
+      "blocked_install_message": "La instalación de extensiones está bloqueada por el administrador del sistema."
+    },
+    "mflhofjepombdbelophnipoaiohkkfah": {
+      "installation_mode": "force_installed",
+      "update_url": "file:///usr/share/google-chrome-extensions/updates.xml"
+    }
+  }
+}

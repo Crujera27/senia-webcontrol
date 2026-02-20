@@ -1,0 +1,13 @@
+# Private keys - NEVER commit these
+*.key
+
+# Certificate signing requests
+*.csr
+
+# Certificate serial numbers
+*.srl
+
+# Keep scripts and documentation
+!generate-ca.sh
+!generate-server-cert.sh
+!README.md

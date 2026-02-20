@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <title>Acceso Bloqueado</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<style>
+  body {
+    background-color: #000;
+    color: #fff;
+    font-family: sans-serif;
+    margin: 0;
+    padding: 0;
+  }
+
+  .main-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 55vh;
+    padding: 1.5rem;
+  }
+
+  .logo {
+    margin-bottom: 1.5rem;
+  }
+
+  .logo img {
+    max-width: 180px;
+    height: auto;
+  }
+
+  .message {
+    max-width: 750px;
+    text-align: center;
+    line-height: 1.55;
+  }
+
+  .message h2 {
+    color: #ff0000;
+    text-decoration: underline;
+    margin-bottom: 1.25rem;
+    font-size: 1.9rem;
+  }
+
+  .message p {
+    margin-bottom: 0.875rem;
+    font-size: 1.05rem;
+  }
+
+  .message strong {
+    color: #ff6b6b;
+  }
+
+  .footer {
+    background-color: #000;
+    color: #fff;
+    padding: 1.5rem 0;
+    margin-top: auto;
+  }
+
+  .footer-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    text-align: center;
+  }
+
+  .footer-text {
+    font-size: 0.95rem;
+    margin-bottom: 0.75rem;
+    line-height: 1.4;
+  }
+
+  .footer-images {
+    display: flex;
+    justify-content: center;
+    margin-top: 1rem;
+  }
+
+  .footer-image {
+    max-width: 300px;
+    height: auto;
+  }
+
+  @media (max-width: 768px) {
+    .main-content {
+      padding: 1rem;
+    }
+
+    .logo img {
+      max-width: 150px;
+    }
+
+    .message h2 {
+      font-size: 1.5rem;
+    }
+
+    .message p {
+      font-size: 1rem;
+    }
+
+    .footer-text {
+      font-size: 0.9rem;
+    }
+
+    .footer-image {
+      max-width: 250px;
+    }
+  }
+</style>
+
+<body>
+  <main class="main-content">
+    <div class="logo">
+      <img src="./prohibido.png" alt="Acceso Prohibido">
+    </div>
+
+    <div class="message">
+      <h2>ACCESO BLOQUEADO</h2>
+      <p>
+        El acceso a esta página ha sido <strong>bloqueado</strong> en cumplimiento de lo dictaminado por la autoridad
+        TIC del centro educativo,
+        de acuerdo con lo establecido en la normativa de uso de recursos informáticos del centro educativo.
+      </p>
+      <p>
+        Ha intentado acceder a <strong>{{.Domain}}</strong>, sitio web cuyo contenido no está autorizado en el ámbito
+        educativo
+        lo que constituye una <strong>violación de la normativa de uso de la red informática</strong>
+        regulada por el <strong>Reglamento de Régimen Interior</strong> del centro.
+      </p>
+      <p>
+        <strong>Categoría de bloqueo:</strong> {{.Category}}
+        <br>
+        <strong>ID de incidente:</strong> {{.BlockID}}
+      </p>
+      <p>
+        Este incidente ha sido <strong>registrado</strong> en el sistema de control y será <strong>comunicado</strong>
+        a la autoridad TIC del centro para las actuaciones que se consideren oportunas.
+      </p>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-container">
+      <p class="footer-text">
+        Senia Web Control - Departamento de Informática<br>
+        {{.Timestamp}}
+        {{if .Hostname}}<br>Equipo: <strong>{{.Hostname}}</strong>{{end}}
+      </p>
+      <div class="footer-images">
+        <img src="./lasenia.png" alt="Logo Centro" class="footer-image">
+      </div>
+    </div>
+  </footer>
+</body>
+
+</html>
