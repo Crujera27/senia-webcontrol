@@ -51,12 +51,15 @@ type HostnameSubmission struct {
 
 // BatchPayload estructura del batch upload
 type BatchPayload struct {
-	RunnerID    string               `json:"runner_id"`
-	Token       string               `json:"token"`
-	Hostnames   []HostnameSubmission `json:"hostnames"`
-	Hash        string               `json:"hash"`
-	Timestamp   time.Time            `json:"timestamp"`
-	TotalSizeKB int64                `json:"total_size_kb"`
+	RunnerID        string               `json:"runner_id"`
+	Token           string               `json:"token"`
+	Hostnames       []HostnameSubmission `json:"hostnames"`
+	Hash            string               `json:"hash"`
+	Timestamp       time.Time            `json:"timestamp"`
+	TotalSizeKB     int64                `json:"total_size_kb"`
+	BridgeTraffic   bool                 `json:"bridge_traffic,omitempty"`
+	BridgeSourceMAC string               `json:"bridge_source_mac,omitempty"`
+	BridgeSourceIP  string               `json:"bridge_source_ip,omitempty"`
 }
 
 // BlockedEntry represents a blocked hostname entry from server

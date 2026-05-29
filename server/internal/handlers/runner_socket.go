@@ -29,6 +29,7 @@ type runnerClient struct {
 type runnerUpdateMsg struct {
 	classroomID int // 0 means all classrooms
 	message     string
+	excludeIP   string // IP to exclude from restart (e.g., teacher's IP)
 }
 
 var globalRunnerHub *runnerHub
@@ -66,8 +67,14 @@ func (h *runnerHub) run() {
 			for client := range h.clients {
 				// Send if broadcast to all (0) or matching classroom
 				if msg.classroomID == 0 || client.classroomID == msg.classroomID {
+					// For restart-browsers, include the excludeIP if specified
+					msgToSend := msg.message
+					if msg.message == "restart-browsers" && msg.excludeIP != "" {
+						msgToSend = "restart-browsers:" + msg.excludeIP
+					}
+
 					select {
-					case client.send <- []byte(msg.message):
+					case client.send <- []byte(msgToSend):
 					default:
 						close(client.send)
 						delete(h.clients, client)
@@ -101,19 +108,30 @@ func NotifyRunnerUpdate(classroomID int) {
 
 // NotifyRunnerRestartBrowsers sends a restart-browsers signal to runners
 // classroomID 0 means restart browsers on ALL runners
-func NotifyRunnerRestartBrowsers(classroomID int) {
+// excludeIP (optional) is the teacher's IP to exclude from restart
+func NotifyRunnerRestartBrowsers(classroomID int, excludeIP ...string) {
 	if globalRunnerHub == nil {
 		return
+	}
+
+	excludeIPStr := ""
+	if len(excludeIP) > 0 {
+		excludeIPStr = excludeIP[0]
 	}
 
 	msg := &runnerUpdateMsg{
 		classroomID: classroomID,
 		message:     "restart-browsers",
+		excludeIP:   excludeIPStr,
 	}
 
 	select {
 	case globalRunnerHub.broadcast <- msg:
-		log.Printf("Queued restart-browsers signal for classroom %d", classroomID)
+		if excludeIPStr != "" {
+			log.Printf("Queued restart-browsers signal for classroom %d (excluding IP %s)", classroomID, excludeIPStr)
+		} else {
+			log.Printf("Queued restart-browsers signal for classroom %d", classroomID)
+		}
 	default:
 		log.Printf("RunnerHub broadcast full, skipping restart-browsers for classroom %d", classroomID)
 	}

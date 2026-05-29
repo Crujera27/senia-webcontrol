@@ -131,13 +131,17 @@ type UserSession struct {
 
 // BlockIncident represents a blocked access attempt
 type BlockIncident struct {
-	BlockID        string    `json:"block_id" db:"block_id"`
-	Hostname       string    `json:"hostname" db:"hostname"`
-	CategoryID     *int64    `json:"category_id" db:"category_id"`
-	BlockedAt      time.Time `json:"blocked_at" db:"blocked_at"`
-	ClientIP       string    `json:"client_ip" db:"client_ip"`
-	RunnerHostname string    `json:"runner_hostname" db:"runner_hostname"`
-	ActiveUsers    string    `json:"active_users" db:"active_users"` // Comma-separated list of usernames
+	BlockID         string    `json:"block_id" db:"block_id"`
+	Hostname        string    `json:"hostname" db:"hostname"`
+	CategoryID      *int64    `json:"category_id" db:"category_id"`
+	BlockedAt       time.Time `json:"blocked_at" db:"blocked_at"`
+	ClientIP        string    `json:"client_ip" db:"client_ip"`
+	RunnerHostname  string    `json:"runner_hostname" db:"runner_hostname"`
+	ActiveUsers     string    `json:"active_users" db:"active_users"` // Comma-separated list of usernames
+	ClassroomID     *int      `json:"classroom_id" db:"classroom_id"`
+	BridgeTraffic   bool      `json:"bridge_traffic" db:"bridge_traffic"`
+	BridgeSourceMAC string    `json:"bridge_source_mac" db:"bridge_source_mac"`
+	BridgeSourceIP  string    `json:"bridge_source_ip" db:"bridge_source_ip"`
 }
 
 // DeviceAttempts represents device blocked attempts for reports

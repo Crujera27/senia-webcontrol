@@ -1,6 +1,7 @@
 package dns
 
 import (
+	"bufio"
 	"fmt"
 	"os"
 	"os/exec"
@@ -14,19 +15,66 @@ var dnsmasqConfPath = "/etc/dnsmasq.d/swc.conf"
 var dnsmasqPidPath = "/var/run/dnsmasq/dnsmasq.pid"
 var blockedHostsPath = "/var/lib/swc/blocked-domains.txt"
 var protectionDisabledPath = "/var/lib/swc/protection.disabled"
+var bridgeConfPath = "/etc/swc/bridge.conf"
 
 type Manager struct {
-	mu        sync.RWMutex
-	blockIP   string
-	blocklist map[string]bool
-	blockMap  map[string]*models.BlockedEntry
+	mu              sync.RWMutex
+	blockIP         string
+	blocklist       map[string]bool
+	blockMap        map[string]*models.BlockedEntry
+	BridgeEnabled   bool
+	BridgeInterface string
 }
 
 func NewManager(blockIP string) *Manager {
-	return &Manager{
+	manager := &Manager{
 		blockIP:   blockIP,
 		blocklist: make(map[string]bool),
 		blockMap:  make(map[string]*models.BlockedEntry),
+	}
+
+	// Detect bridge configuration
+	manager.detectBridgeConfiguration()
+
+	return manager
+}
+
+// detectBridgeConfiguration reads bridge configuration from file
+func (m *Manager) detectBridgeConfiguration() {
+	file, err := os.Open(bridgeConfPath)
+	if err != nil {
+		// Bridge configuration not found - this is OK, bridge may not be in use
+		return
+	}
+	defer file.Close()
+
+	scanner := bufio.NewScanner(file)
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+
+		parts := strings.SplitN(line, "=", 2)
+		if len(parts) != 2 {
+			continue
+		}
+
+		key := strings.TrimSpace(parts[0])
+		value := strings.TrimSpace(parts[1])
+
+		switch key {
+		case "BRIDGE_NAME":
+			// Bridge name detected (usually br0)
+		case "BRIDGE_INTERFACE":
+			m.BridgeInterface = value
+		case "BRIDGE_ENABLED":
+			m.BridgeEnabled = (value == "true" || value == "1")
+		}
+	}
+
+	if m.BridgeEnabled && m.BridgeInterface != "" {
+		fmt.Printf("Bridge detected: %s enabled on interface %s\n", "br0", m.BridgeInterface)
 	}
 }
 
@@ -125,6 +173,70 @@ func (m *Manager) reloadDnsmasq() error {
 	m.flushSystemdCache()
 
 	return nil
+}
+
+// ConfigureBridgeDHCP configures DHCP on the bridge if enabled
+func (m *Manager) ConfigureBridgeDHCP() error {
+	if !m.BridgeEnabled || m.BridgeInterface == "" {
+		return nil
+	}
+
+	dhcpConfPath := "/etc/dnsmasq.d/10-bridge-dhcp.conf"
+
+	// Get the bridge IP address
+	bridgeIP := m.getBridgeIP()
+	if bridgeIP == "" {
+		fmt.Printf("Warning: Could not detect bridge IP address, DHCP configuration skipped\n")
+		return nil
+	}
+
+	// Calculate DHCP range (network with last octet starting at 100)
+	ipParts := strings.Split(bridgeIP, ".")
+	if len(ipParts) != 4 {
+		return fmt.Errorf("invalid bridge IP format: %s", bridgeIP)
+	}
+
+	networkPrefix := strings.Join(ipParts[:3], ".")
+	dhcpStart := networkPrefix + ".100"
+	dhcpEnd := networkPrefix + ".250"
+
+	// Generate DHCP configuration
+	dhcpConfig := fmt.Sprintf(`# Bridge DHCP Configuration
+interface=br0
+dhcp-range=%s,%s,255.255.255.0,12h
+dhcp-option=option:dns-server,%s
+`, dhcpStart, dhcpEnd, bridgeIP)
+
+	err := os.WriteFile(dhcpConfPath, []byte(dhcpConfig), 0644)
+	if err != nil {
+		return fmt.Errorf("failed to write bridge DHCP config: %w", err)
+	}
+
+	fmt.Printf("Bridge DHCP configured: %s-%s\n", dhcpStart, dhcpEnd)
+	return m.reloadDnsmasq()
+}
+
+// getBridgeIP retrieves the IP address of the bridge interface
+func (m *Manager) getBridgeIP() string {
+	cmd := exec.Command("ip", "addr", "show", "br0")
+	output, err := cmd.Output()
+	if err != nil {
+		return ""
+	}
+
+	// Look for "inet" line and extract the IP
+	for _, line := range strings.Split(string(output), "\n") {
+		if strings.Contains(line, "inet ") && !strings.Contains(line, "inet6") {
+			parts := strings.Fields(line)
+			if len(parts) >= 2 {
+				// Return just the IP part (without CIDR notation)
+				ip := strings.Split(parts[1], "/")[0]
+				return ip
+			}
+		}
+	}
+
+	return ""
 }
 
 func (m *Manager) flushSystemdCache() {

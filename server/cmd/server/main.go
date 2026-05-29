@@ -143,6 +143,7 @@ func blockedPageHandler(db database.Repository) http.HandlerFunc {
 		log.Printf("block incident: id=%s, domain=%s, category=%s, matched_pattern=%s, client_ip=%s, hostname=%s, users=%s", blockID, domain, category, matchedPattern, clientIP, hostname, users)
 
 		activeUsersStr := users
+		classroom := extractClassroomFromIP(clientIP)
 
 		insertCtx, insertCancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer insertCancel()
@@ -155,12 +156,15 @@ func blockedPageHandler(db database.Repository) http.HandlerFunc {
 			RunnerHostname: hostname, // Computer hostname
 			ActiveUsers:    activeUsersStr,
 		}
+		if classroom > 0 {
+			incident.ClassroomID = &classroom
+		}
 		if err := db.CreateBlockIncident(insertCtx, incident); err != nil {
 			log.Printf("failed to insert block incident: %v", err)
 		} else {
 			handlers.NotifyNewIncident()
 
-			if classroom := extractClassroomFromIP(clientIP); classroom > 0 {
+			if classroom > 0 {
 				handlers.NotifyTeacherIncident(classroom, incident)
 			}
 		}

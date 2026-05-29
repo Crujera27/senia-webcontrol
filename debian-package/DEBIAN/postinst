@@ -54,8 +54,8 @@ echo "Setting up Senia Web Control..."
 mkdir -p /var/lib/swc
 
 systemctl daemon-reload
-systemctl enable swc-update-who.timer
-systemctl start swc-update-who.timer
+systemctl enable swc-update-who.timer 2>/dev/null || echo "WARNING: Could not enable swc-update-who.timer, timer will not run" >&2
+systemctl start swc-update-who.timer 2>/dev/null || echo "WARNING: Could not start swc-update-who.timer" >&2
 
 /usr/bin/who > /var/lib/swc/who.txt 2>/dev/null || true
 chmod 0640 /var/lib/swc/who.txt
@@ -68,6 +68,7 @@ if [ ! -f /etc/swc/runner.conf ]; then
 # Senia Web Control Runner Configuration
 # Edit this file to configure the server URL
 SERVER_URL=http://127.0.0.1:8080
+BRIDGE_ENABLED=true
 EOF
 fi
 
@@ -76,6 +77,58 @@ if [ -n "$SERVER_URL" ]; then
 fi
 
 chmod 644 /etc/swc/runner.conf
+
+# Create kernel bridge for VM enforcement
+echo "Setting up Linux Kernel Bridge (br0)..."
+
+# Detect primary network interface
+PRIMARY_IFACE=$(ip route | grep default | awk '{print $5}' | head -n 1)
+if [ -z "$PRIMARY_IFACE" ]; then
+    echo "WARNING: Could not detect primary network interface" >&2
+else
+    echo "Detected primary network interface: $PRIMARY_IFACE"
+    
+    # Check if bridge already exists
+    if ! ip link show br0 &>/dev/null; then
+        echo "Creating bridge br0..."
+        
+        # Try using nmcli first (more persistent across reboots)
+        if command -v nmcli &>/dev/null; then
+            echo "Using nmcli to create bridge..."
+            nmcli conn add type bridge ifname br0 &>/dev/null || true
+            nmcli conn add type bridge-slave ifname "$PRIMARY_IFACE" master br0 &>/dev/null || true
+            nmcli conn up br0 &>/dev/null || true
+        else
+            # Fallback to brctl if nmcli not available
+            if command -v brctl &>/dev/null; then
+                echo "Using brctl to create bridge..."
+                brctl addbr br0 2>/dev/null || true
+                brctl addif br0 "$PRIMARY_IFACE" 2>/dev/null || true
+                ip link set br0 up
+            else
+                echo "WARNING: Neither nmcli nor brctl found, bridge creation skipped" >&2
+            fi
+        fi
+    else
+        echo "Bridge br0 already exists"
+    fi
+    
+    # Store bridge configuration
+    mkdir -p /etc/swc
+    cat > /etc/swc/bridge.conf << EOF
+BRIDGE_NAME=br0
+BRIDGE_INTERFACE=$PRIMARY_IFACE
+BRIDGE_ENABLED=true
+EOF
+    chmod 644 /etc/swc/bridge.conf
+    
+    # Lock down VirtualBox - prevent users from bridging to physical NICs directly
+    if [ -f /usr/lib/virtualbox/VBoxNetAdpCtl ]; then
+        echo "Restricting VirtualBox network adapter privileges..."
+        chmod 644 /usr/lib/virtualbox/VBoxNetAdpCtl
+    fi
+fi
+
 systemctl stop dnsmasq.service 2>/dev/null || true
 systemctl stop systemd-resolved.socket 2>/dev/null || true
 systemctl stop systemd-resolved.service 2>/dev/null || true

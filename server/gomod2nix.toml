@@ -1,51 +1,70 @@
 schema = 3
 
 [mod]
-  [mod."filippo.io/edwards25519"]
-    version = "v1.1.0"
-    hash = "sha256-9ACANrgWZSd5HYPfDZHY8DVbPSC9LOMgy8deq3rDOoc="
-  [mod."github.com/bahlo/generic-list-go"]
-    version = "v0.2.0"
-    hash = "sha256-BIzqwG61hnMDknZOn/5+VX09yemzFzMjhPF48XoALto="
-  [mod."github.com/buger/jsonparser"]
-    version = "v1.1.1"
-    hash = "sha256-T6dXT6Vzpm8gvQYi+c2LZkV+8ZOp0ZXBX7+e1mlliZE="
-  [mod."github.com/go-mail/mail/v2"]
-    version = "v2.3.0"
-    hash = "sha256-G5ytM/XIqNisfEiF9oCfKUphxlYl+D5ms+0v4UYOCFk="
-  [mod."github.com/go-sql-driver/mysql"]
-    version = "v1.9.3"
-    hash = "sha256-37CNj7G2S20w98rVAyFiScHQ5uXI/NSYY6Gsl41UwgY="
-  [mod."github.com/golang-jwt/jwt/v5"]
-    version = "v5.3.0"
-    hash = "sha256-VdN9Eo74ncMFJEVUSiJ1VRPMbC09FdVGno8wAReseXU="
-  [mod."github.com/google/uuid"]
-    version = "v1.6.0"
-    hash = "sha256-VWl9sqUzdOuhW0KzQlv0gwwUQClYkmZwSydHG2sALYw="
-  [mod."github.com/gorilla/websocket"]
-    version = "v1.5.1"
-    hash = "sha256-eHZ/U+eeE5tSgWc1jEDuBwtTRbXKP9fqP9zfW4Zw8T0="
-  [mod."github.com/mailru/easyjson"]
-    version = "v0.7.7"
-    hash = "sha256-NVCz8MURpxgOjHXqxOZExqV4bnpHggpeAOyZDArjcy4="
-  [mod."github.com/ollama/ollama"]
-    version = "v0.15.3"
-    hash = "sha256-egC3WLJDPeSSKHDJ8vbnkdj8wRzrZ8Oqx/IcsH0xWjk="
-  [mod."github.com/wk8/go-ordered-map/v2"]
-    version = "v2.1.8"
-    hash = "sha256-v7/5+7lAypZfgClXgWxhxtA1skQq9o+1yrI+V0o1j2o="
-  [mod."golang.org/x/crypto"]
-    version = "v0.47.0"
-    hash = "sha256-78iRvMmPZVTBrIk30yGpAO11kVC5TLR1zGW85gFLHk4="
-  [mod."golang.org/x/net"]
-    version = "v0.48.0"
-    hash = "sha256-oZpddsiJwWCH3Aipa+XXpy7G/xHY5fEagUSok7T0bXE="
-  [mod."golang.org/x/sys"]
-    version = "v0.40.0"
-    hash = "sha256-KDe+wMr7dfMFwKMJEljzk+f82pQWFFPoFHivjD7qJGg="
-  [mod."gopkg.in/alexcesaro/quotedprintable.v3"]
-    version = "v3.0.0-20150716171945-2caba252f4dc"
-    hash = "sha256-6cgI1fteSkqNYkNeReaHz0El7hbomNiRyueg44BHI7o="
-  [mod."gopkg.in/yaml.v3"]
-    version = "v3.0.1"
-    hash = "sha256-FqL9TKYJ0XkNwJFnq9j0VvJ5ZUU1RvH/52h/f5bkYAU="
+  [mod.'filippo.io/edwards25519']
+    version = 'v1.1.0'
+    hash = 'sha256-9ACANrgWZSd5HYPfDZHY8DVbPSC9LOMgy8deq3rDOoc='
+
+  [mod.'github.com/bahlo/generic-list-go']
+    version = 'v0.2.0'
+    hash = 'sha256-BIzqwG61hnMDknZOn/5+VX09yemzFzMjhPF48XoALto='
+
+  [mod.'github.com/buger/jsonparser']
+    version = 'v1.1.1'
+    hash = 'sha256-T6dXT6Vzpm8gvQYi+c2LZkV+8ZOp0ZXBX7+e1mlliZE='
+
+  [mod.'github.com/go-mail/mail/v2']
+    version = 'v2.3.0'
+    hash = 'sha256-G5ytM/XIqNisfEiF9oCfKUphxlYl+D5ms+0v4UYOCFk='
+
+  [mod.'github.com/go-sql-driver/mysql']
+    version = 'v1.9.3'
+    hash = 'sha256-37CNj7G2S20w98rVAyFiScHQ5uXI/NSYY6Gsl41UwgY='
+
+  [mod.'github.com/golang-jwt/jwt/v5']
+    version = 'v5.3.0'
+    hash = 'sha256-VdN9Eo74ncMFJEVUSiJ1VRPMbC09FdVGno8wAReseXU='
+
+  [mod.'github.com/google/uuid']
+    version = 'v1.6.0'
+    hash = 'sha256-VWl9sqUzdOuhW0KzQlv0gwwUQClYkmZwSydHG2sALYw='
+
+  [mod.'github.com/gorilla/websocket']
+    version = 'v1.5.1'
+    hash = 'sha256-eHZ/U+eeE5tSgWc1jEDuBwtTRbXKP9fqP9zfW4Zw8T0='
+
+  [mod.'github.com/mailru/easyjson']
+    version = 'v0.7.7'
+    hash = 'sha256-NVCz8MURpxgOjHXqxOZExqV4bnpHggpeAOyZDArjcy4='
+
+  [mod.'github.com/ollama/ollama']
+    version = 'v0.15.3'
+    hash = 'sha256-egC3WLJDPeSSKHDJ8vbnkdj8wRzrZ8Oqx/IcsH0xWjk='
+
+  [mod.'github.com/wk8/go-ordered-map/v2']
+    version = 'v2.1.8'
+    hash = 'sha256-v7/5+7lAypZfgClXgWxhxtA1skQq9o+1yrI+V0o1j2o='
+
+  [mod.'golang.org/x/crypto']
+    version = 'v0.47.0'
+    hash = 'sha256-78iRvMmPZVTBrIk30yGpAO11kVC5TLR1zGW85gFLHk4='
+
+  [mod.'golang.org/x/net']
+    version = 'v0.48.0'
+    hash = 'sha256-oZpddsiJwWCH3Aipa+XXpy7G/xHY5fEagUSok7T0bXE='
+
+  [mod.'golang.org/x/sys']
+    version = 'v0.40.0'
+    hash = 'sha256-KDe+wMr7dfMFwKMJEljzk+f82pQWFFPoFHivjD7qJGg='
+
+  [mod.'gopkg.in/alexcesaro/quotedprintable.v3']
+    version = 'v3.0.0-20150716171945-2caba252f4dc'
+    hash = 'sha256-6cgI1fteSkqNYkNeReaHz0El7hbomNiRyueg44BHI7o='
+
+  [mod.'gopkg.in/mail.v2']
+    version = 'v2.3.1'
+    hash = 'sha256-cXPPOheoKJ6IV01X6ptNazZRw91UrIA1MKuIYrbM8xA='
+
+  [mod.'gopkg.in/yaml.v3']
+    version = 'v3.0.1'
+    hash = 'sha256-FqL9TKYJ0XkNwJFnq9j0VvJ5ZUU1RvH/52h/f5bkYAU='

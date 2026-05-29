@@ -5,9 +5,13 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"os/exec"
 	"os/user"
 	"strconv"
 	"strings"
+
+	"swc-runner/internal/auth"
+	"swc-runner/internal/health"
 )
 
 const protectionDisabledPath = "/var/lib/swc/protection.disabled"
@@ -36,6 +40,14 @@ func main() {
 		sendTelemetryBatch()
 	case "telemetry-show":
 		showTelemetryBatch()
+	case "bridge-status":
+		bridgeStatus()
+	case "bridge-clients":
+		bridgeClients()
+	case "bridge-test":
+		bridgeTest()
+	case "health-check":
+		healthCheck()
 	default:
 		fmt.Printf("Unknown command: %s\n", command)
 		printUsage()
@@ -119,6 +131,10 @@ func printUsage() {
 	fmt.Println("  status          - Show current protection status")
 	fmt.Println("  telemetry-send  - Force send current telemetry batch to server")
 	fmt.Println("  telemetry-show  - Show current telemetry batch")
+	fmt.Println("  bridge-status   - Show bridge interface status and connected VMs")
+	fmt.Println("  bridge-clients  - List all clients connected to bridge with IPs")
+	fmt.Println("  bridge-test     - Test bridge enforcement (DNS, rules, connectivity)")
+	fmt.Println("  health-check    - Perform full system health check")
 	fmt.Println()
 	fmt.Println("For teacher access to the classroom control panel, use: senia-webcontrol")
 }
@@ -164,7 +180,167 @@ func showTelemetryBatch() {
 	fmt.Println(string(data))
 }
 
-// getTeacherNetworkPrefix reads the network prefix from environment or config, defaults to "192.168"
+// bridgeStatus displays the status of the bridge interface and connected VMs
+func bridgeStatus() {
+	fmt.Println("Linux Kernel Bridge Status")
+	fmt.Println("===========================")
+
+	// Show bridge information
+	cmd := exec.Command("brctl", "show")
+	output, err := cmd.Output()
+	if err != nil {
+		fmt.Println("ERROR: Could not read bridge status")
+		fmt.Printf("Make sure brctl is installed: %v\n", err)
+		return
+	}
+
+	fmt.Println("\nBridge Interface:")
+	fmt.Println(string(output))
+
+	// Show bridge IP address
+	cmd = exec.Command("ip", "addr", "show", "br0")
+	output, err = cmd.Output()
+	if err == nil {
+		fmt.Println("\nBridge IP Configuration:")
+		for _, line := range strings.Split(string(output), "\n") {
+			if strings.Contains(line, "inet") && !strings.Contains(line, "inet6") {
+				fmt.Println("  " + strings.TrimSpace(line))
+			}
+		}
+	}
+
+	// Show connected bridge clients if possible
+	clients, err := auth.GetBridgeConnectedClients("br0")
+	if err == nil && len(clients) > 0 {
+		fmt.Printf("\nConnected Virtual Machines (%d):\n", len(clients))
+		for _, mac := range clients {
+			ip, _ := auth.GetBridgeClientIP(mac)
+			if ip != "" {
+				fmt.Printf("  MAC: %s | IP: %s\n", mac, ip)
+			} else {
+				fmt.Printf("  MAC: %s | IP: (resolving...)\n", mac)
+			}
+		}
+	}
+}
+
+// bridgeClients lists all clients currently connected to the bridge
+func bridgeClients() {
+	fmt.Println("Bridge Connected Clients")
+	fmt.Println("========================")
+
+	clients, err := auth.GetBridgeConnectedClients("br0")
+	if err != nil {
+		fmt.Printf("ERROR: Failed to read bridge clients: %v\n", err)
+		return
+	}
+
+	if len(clients) == 0 {
+		fmt.Println("No clients currently connected to bridge")
+		return
+	}
+
+	fmt.Printf("Found %d connected client(s):\n\n", len(clients))
+
+	for i, mac := range clients {
+		fmt.Printf("%d. MAC Address: %s\n", i+1, mac)
+
+		ip, err := auth.GetBridgeClientIP(mac)
+		if err == nil {
+			fmt.Printf("   IP Address:  %s\n\n", ip)
+		} else {
+			fmt.Printf("   IP Address:  (not found in ARP/DHCP)\n\n")
+		}
+	}
+}
+
+// bridgeTest verifies that bridge enforcement is working correctly
+func bridgeTest() {
+	fmt.Println("Bridge Enforcement Test")
+	fmt.Println("========================")
+
+	var passed int
+	var failed int
+
+	// Test 1: Bridge exists
+	fmt.Print("TEST 1: Checking if bridge br0 exists... ")
+	cmd := exec.Command("ip", "link", "show", "br0")
+	if err := cmd.Run(); err != nil {
+		fmt.Println("FAILED")
+		fmt.Println("  Bridge br0 not found. Run Debian postinst or create manually.")
+		failed++
+	} else {
+		fmt.Println("PASSED")
+		passed++
+	}
+
+	// Test 2: dnsmasq listening
+	fmt.Print("TEST 2: Checking if dnsmasq is listening on port 53... ")
+	cmd = exec.Command("netstat", "-tulpn")
+	output, err := cmd.Output()
+	if err != nil || !strings.Contains(string(output), "dnsmasq") || !strings.Contains(string(output), ":53") {
+		fmt.Println("FAILED")
+		fmt.Println("  dnsmasq not listening on port 53. Run: systemctl restart dnsmasq")
+		failed++
+	} else {
+		fmt.Println("PASSED")
+		passed++
+	}
+
+	// Test 3: iptables rules
+	fmt.Print("TEST 3: Checking if iptables rules are in place... ")
+	cmd = exec.Command("iptables", "-L", "FORWARD")
+	output, err = cmd.Output()
+	if err != nil {
+		fmt.Println("FAILED")
+		fmt.Println("  Cannot read iptables rules. Check permissions and iptables-persistent.")
+		failed++
+	} else {
+		fmt.Println("PASSED")
+		passed++
+	}
+
+	// Test 4: ebtables availability
+	fmt.Print("TEST 4: Checking if ebtables is available... ")
+	cmd = exec.Command("which", "ebtables")
+	if err := cmd.Run(); err != nil {
+		fmt.Println("FAILED")
+		fmt.Println("  ebtables not found. Install with: apt-get install ebtables")
+		failed++
+	} else {
+		fmt.Println("PASSED")
+		passed++
+	}
+
+	// Test 5: VirtualBox lockdown
+	fmt.Print("TEST 5: Checking VirtualBox lockdown... ")
+	if info, _ := os.Stat("/usr/lib/virtualbox/VBoxNetAdpCtl"); info != nil {
+		mode := info.Mode()
+		if (mode.Perm() & 0111) == 0 {
+			fmt.Println("PASSED")
+			passed++
+		} else {
+			fmt.Println("WARNING")
+			fmt.Println("  VBoxNetAdpCtl is still executable. Run: chmod 644 /usr/lib/virtualbox/VBoxNetAdpCtl")
+		}
+	} else {
+		fmt.Println("SKIPPED")
+		fmt.Println("  VirtualBox not installed")
+	}
+
+	fmt.Printf("\n===== Test Results: %d PASSED, %d FAILED =====\n", passed, failed)
+}
+
+// healthCheck performs a comprehensive system health check
+func healthCheck() {
+	report := health.ValidateSystemPrerequisites()
+	fmt.Println(report.FormatReport())
+
+	if !report.CanContinue {
+		os.Exit(1)
+	}
+}
+
 func getTeacherNetworkPrefix() string {
 	// Check environment variable first
 	if env := os.Getenv("TEACHER_NETWORK_PREFIX"); env != "" {

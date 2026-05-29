@@ -818,7 +818,7 @@ func (m *MariaDB) GetRunnerStats(ctx context.Context, runnerID string) (*RunnerS
 func (m *MariaDB) GetRunnerBlockIncidents(ctx context.Context, runnerHostname string, limit int) ([]*models.BlockIncident, error) {
 	rows, err := m.db.QueryContext(
 		ctx,
-		`SELECT block_id, hostname, category_id, blocked_at, client_ip, runner_hostname, active_users 
+		`SELECT block_id, hostname, category_id, blocked_at, client_ip, runner_hostname, active_users, classroom_id 
 		 FROM block_incidents 
 		 WHERE runner_hostname = ? 
 		 ORDER BY blocked_at DESC 
@@ -833,7 +833,7 @@ func (m *MariaDB) GetRunnerBlockIncidents(ctx context.Context, runnerHostname st
 	var incidents []*models.BlockIncident
 	for rows.Next() {
 		inc := &models.BlockIncident{}
-		if err := rows.Scan(&inc.BlockID, &inc.Hostname, &inc.CategoryID, &inc.BlockedAt, &inc.ClientIP, &inc.RunnerHostname, &inc.ActiveUsers); err != nil {
+		if err := rows.Scan(&inc.BlockID, &inc.Hostname, &inc.CategoryID, &inc.BlockedAt, &inc.ClientIP, &inc.RunnerHostname, &inc.ActiveUsers, &inc.ClassroomID); err != nil {
 			return nil, err
 		}
 		incidents = append(incidents, inc)
@@ -843,7 +843,7 @@ func (m *MariaDB) GetRunnerBlockIncidents(ctx context.Context, runnerHostname st
 }
 
 func (m *MariaDB) GetRunnerBlockIncidentsFiltered(ctx context.Context, runnerHostname string, limit int, search string, username string) ([]*models.BlockIncident, error) {
-	query := `SELECT block_id, hostname, category_id, blocked_at, client_ip, runner_hostname, active_users 
+	query := `SELECT block_id, hostname, category_id, blocked_at, client_ip, runner_hostname, active_users, classroom_id 
 		 FROM block_incidents 
 		 WHERE runner_hostname = ?`
 	args := []interface{}{runnerHostname}
@@ -870,7 +870,7 @@ func (m *MariaDB) GetRunnerBlockIncidentsFiltered(ctx context.Context, runnerHos
 	var incidents []*models.BlockIncident
 	for rows.Next() {
 		inc := &models.BlockIncident{}
-		if err := rows.Scan(&inc.BlockID, &inc.Hostname, &inc.CategoryID, &inc.BlockedAt, &inc.ClientIP, &inc.RunnerHostname, &inc.ActiveUsers); err != nil {
+		if err := rows.Scan(&inc.BlockID, &inc.Hostname, &inc.CategoryID, &inc.BlockedAt, &inc.ClientIP, &inc.RunnerHostname, &inc.ActiveUsers, &inc.ClassroomID); err != nil {
 			return nil, err
 		}
 		incidents = append(incidents, inc)
@@ -882,16 +882,16 @@ func (m *MariaDB) GetRunnerBlockIncidentsFiltered(ctx context.Context, runnerHos
 func (m *MariaDB) CreateBlockIncident(ctx context.Context, incident *models.BlockIncident) error {
 	_, err := m.db.ExecContext(
 		ctx,
-		`INSERT INTO block_incidents (block_id, hostname, category_id, blocked_at, client_ip, runner_hostname, active_users) 
-		 VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		incident.BlockID, incident.Hostname, incident.CategoryID, incident.BlockedAt, incident.ClientIP, incident.RunnerHostname, incident.ActiveUsers,
+		`INSERT INTO block_incidents (block_id, hostname, category_id, blocked_at, client_ip, runner_hostname, active_users, classroom_id) 
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		incident.BlockID, incident.Hostname, incident.CategoryID, incident.BlockedAt, incident.ClientIP, incident.RunnerHostname, incident.ActiveUsers, incident.ClassroomID,
 	)
 	return err
 }
 
 func (m *MariaDB) GetLatestBlockIncidents(ctx context.Context, limit int) ([]*models.BlockIncident, error) {
 	query := `
-		SELECT block_id, hostname, category_id, blocked_at, client_ip, runner_hostname, active_users
+		SELECT block_id, hostname, category_id, blocked_at, client_ip, runner_hostname, active_users, classroom_id
 		FROM block_incidents
 		ORDER BY blocked_at DESC
 		LIMIT ?
@@ -914,6 +914,7 @@ func (m *MariaDB) GetLatestBlockIncidents(ctx context.Context, limit int) ([]*mo
 			&incident.ClientIP,
 			&incident.RunnerHostname,
 			&incident.ActiveUsers,
+			&incident.ClassroomID,
 		)
 		if err != nil {
 			return nil, err

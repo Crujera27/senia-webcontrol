@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"swc-runner/internal/auth"
 	"swc-runner/internal/models"
 	"swc-runner/internal/sqlite"
 )
@@ -271,6 +272,14 @@ func (s *Syncer) UploadHostnames(hostnames []*models.LocalHostname) error {
 		Hash:        hash,
 		Timestamp:   time.Now(),
 		TotalSizeKB: totalSize / 1024,
+	}
+
+	// Check if traffic originated from bridge
+	bridgeInfo, _ := auth.DetectBridgeTraffic("br0")
+	if bridgeInfo != nil && bridgeInfo.IsBridgeTraffic {
+		payload.BridgeTraffic = true
+		payload.BridgeSourceMAC = bridgeInfo.SourceMAC
+		payload.BridgeSourceIP = bridgeInfo.SourceIP
 	}
 
 	body, err := json.Marshal(payload)

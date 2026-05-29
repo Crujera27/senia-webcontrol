@@ -470,9 +470,12 @@ func (h *Handler) BatchUpload(w http.ResponseWriter, r *http.Request) {
 			Hostname string `json:"hostname"`
 			Count    int    `json:"count"`
 		} `json:"hostnames"`
-		Hash        string    `json:"hash"`
-		Timestamp   time.Time `json:"timestamp"`
-		TotalSizeKB int64     `json:"total_size_kb"`
+		Hash            string    `json:"hash"`
+		Timestamp       time.Time `json:"timestamp"`
+		TotalSizeKB     int64     `json:"total_size_kb"`
+		BridgeTraffic   bool      `json:"bridge_traffic,omitempty"`
+		BridgeSourceMAC string    `json:"bridge_source_mac,omitempty"`
+		BridgeSourceIP  string    `json:"bridge_source_ip,omitempty"`
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
@@ -481,8 +484,12 @@ func (h *Handler) BatchUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	log.Printf("BatchUpload: processing batch from runner %s (%d hostnames, %d KB)",
+	logMsg := fmt.Sprintf("BatchUpload: processing batch from runner %s (%d hostnames, %d KB)",
 		payload.RunnerID, len(payload.Hostnames), payload.TotalSizeKB)
+	if payload.BridgeTraffic {
+		logMsg += fmt.Sprintf(" [BRIDGE VM: %s / %s]", payload.BridgeSourceMAC, payload.BridgeSourceIP)
+	}
+	log.Println(logMsg)
 
 	runner, err := h.repo.GetRunner(r.Context(), payload.RunnerID)
 	if err != nil {
@@ -1327,8 +1334,16 @@ func (h *Handler) RestartStudentBrowsers(w http.ResponseWriter, r *http.Request)
 
 	log.Printf("RestartStudentBrowsers: Teacher requesting browser restart for classroom %d", req.ClassroomNumber)
 
-	// Send restart-browsers signal to runners via WebSocket
-	NotifyRunnerRestartBrowsers(req.ClassroomNumber)
+	// Extract teacher's IP to exclude from restart
+	teacherIP := r.RemoteAddr
+	if colon := strings.LastIndex(teacherIP, ":"); colon != -1 {
+		teacherIP = teacherIP[:colon]
+	}
+
+	log.Printf("RestartStudentBrowsers: Teacher IP=%s requesting browser restart for classroom %d", teacherIP, req.ClassroomNumber)
+
+	// Send restart-browsers signal to runners via WebSocket, excluding teacher's IP
+	NotifyRunnerRestartBrowsers(req.ClassroomNumber, teacherIP)
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{

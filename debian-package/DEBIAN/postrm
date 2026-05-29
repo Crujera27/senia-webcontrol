@@ -24,9 +24,42 @@ case "$1" in
         
         rm -f /usr/lib/systemd/resolved.conf.d/20-use-dnsmasq.conf
         
+        # Clean up bridge configuration
+        if [ -f /etc/swc/bridge.conf ]; then
+            rm -f /etc/swc/bridge.conf
+        fi
+        
         rm -rf /etc/swc
         
+        # Optionally remove bridge (only on full purge, not on package remove)
         if [ "$1" = "purge" ]; then
+            echo "Removing bridge br0..."
+            if ip link show br0 &>/dev/null; then
+                # Try to bring bridge down
+                ip link set br0 down 2>/dev/null || true
+                
+                # Try using nmcli to remove connection
+                if command -v nmcli &>/dev/null; then
+                    nmcli conn delete br0 2>/dev/null || true
+                fi
+                
+                # Fallback to brctl if bridge still exists
+                if ip link show br0 &>/dev/null && command -v brctl &>/dev/null; then
+                    # Get bridge members and remove them
+                    MEMBERS=$(brctl show br0 | tail -n +2 | awk '{print $NF}')
+                    for member in $MEMBERS; do
+                        [ ! -z "$member" ] && brctl delif br0 "$member" 2>/dev/null || true
+                    done
+                    brctl delbr br0 2>/dev/null || true
+                fi
+            fi
+            
+            # Restore VirtualBox execution privileges
+            if [ -f /usr/lib/virtualbox/VBoxNetAdpCtl ]; then
+                echo "Restoring VirtualBox network adapter privileges..."
+                chmod 4755 /usr/lib/virtualbox/VBoxNetAdpCtl 2>/dev/null || true
+            fi
+            
             rm -rf /var/lib/swc
         fi
         

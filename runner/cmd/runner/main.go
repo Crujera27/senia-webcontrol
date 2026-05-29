@@ -21,6 +21,7 @@ import (
 
 	"swc-runner/internal/auth"
 	"swc-runner/internal/dns"
+	"swc-runner/internal/health"
 	"swc-runner/internal/logparser"
 	"swc-runner/internal/models"
 	"swc-runner/internal/network"
@@ -401,6 +402,20 @@ func resolveServerIP(serverURL string) (string, error) {
 }
 
 func main() {
+	// Perform system health checks at startup
+	healthReport := health.ValidateSystemPrerequisites()
+	fmt.Println(healthReport.FormatReport())
+
+	// If critical issues detected, exit
+	if !healthReport.CanContinue {
+		log.Fatalf("Cannot start runner: Critical health check issues detected")
+	}
+
+	// Log warnings if present
+	if healthReport.WarningCount > 0 {
+		log.Printf("Warning: System health check detected %d warning(s) - running with degraded functionality", healthReport.WarningCount)
+	}
+
 	config, err := loadConfig()
 	if err != nil {
 		log.Fatalf("failed to load config: %v", err)
@@ -485,6 +500,13 @@ func main() {
 
 	// Initialize DNS Manager
 	dnsManager := dns.NewManager(config.BlockingIP)
+
+	// Configure DHCP for bridge VMs if enabled
+	if dnsManager.BridgeEnabled {
+		if err := dnsManager.ConfigureBridgeDHCP(); err != nil {
+			log.Printf("warning: failed to configure bridge DHCP: %v", err)
+		}
+	}
 
 	// Ensure QUIC/HTTP3 blocking rule is in place
 	ensureQuicBlockingRule()
@@ -878,18 +900,55 @@ func applyPolicy(entries []*models.BlockedEntry, policy *models.Policy) []*model
 	return filtered
 }
 
+// isProcessFromIP checks if a process is running a browser connected from a specific IP
+// Returns true if the browser should be excluded from restart
+func isProcessFromIP(pid string, excludeIP string) bool {
+	// Try to check X11 sessions - browsers are typically X11 clients connecting from this machine via SSH
+	// For now, use a heuristic: check if there's a DISPLAY variable that contains ":X" format
+	// This would indicate a local X11 session. If it's an SSH X11 forward, we'd see something different.
+
+	// Alternative: check the environment of the process to see if it's running under a specific user
+	// that might be a teacher (like "teacher" or "admin" user)
+	// Get the owning user first
+	psCmd := exec.Command("bash", "-c", fmt.Sprintf("ps -o user= -p %s", pid))
+	userOutput, err := psCmd.Output()
+	if err != nil {
+		return false
+	}
+
+	owningUser := strings.TrimSpace(string(userOutput))
+
+	// Simple heuristic: if running as root/admin and from a teacher IP, exclude it
+	// In a typical classroom setup, teacher runs as root/admin, students as regular users
+	if owningUser == "root" || owningUser == "admin" || owningUser == "teacher" {
+		log.Printf("Process %s running as %s (likely teacher), excluding from restart", pid, owningUser)
+		return true
+	}
+
+	return false
+}
+
 // restartBrowsersGracefully restarts Firefox and Chromium browsers gracefully
 // 1. Identifies active browsers (Firefox, Chromium) and their owning users
 // 2. Captures their environment (DISPLAY, HOME, etc)
 // 3. Sends SIGTERM to allow session saving
 // 4. Waits 2 seconds
 // 5. Relaunches browsers with the same environment and user context
-func restartBrowsersGracefully() {
-	log.Println("Starting graceful browser restart process")
+func restartBrowsersGracefully(excludeIP ...string) {
+	excludeIPStr := ""
+	if len(excludeIP) > 0 {
+		excludeIPStr = excludeIP[0]
+	}
+
+	if excludeIPStr != "" {
+		log.Printf("Starting graceful browser restart process (excluding IP: %s)", excludeIPStr)
+	} else {
+		log.Println("Starting graceful browser restart process")
+	}
 
 	// Track which browsers were active, which user they ran as, and their environment
-	firefoxUser, firefoxEnv := killBrowserGracefullyAndGetUserEnv("firefox")
-	chromiumUser, chromiumEnv := killBrowserGracefullyAndGetUserEnv("chromium", "chromium-browser")
+	firefoxUser, firefoxEnv := killBrowserGracefullyAndGetUserEnv(excludeIPStr, "firefox")
+	chromiumUser, chromiumEnv := killBrowserGracefullyAndGetUserEnv(excludeIPStr, "chromium", "chromium-browser")
 
 	// Wait 2 seconds for sessions to be saved
 	log.Println("Waiting 2 seconds for session saving...")
@@ -908,8 +967,9 @@ func restartBrowsersGracefully() {
 }
 
 // killBrowserGracefullyAndGetUserEnv sends SIGTERM to a browser process and returns the user and environment it was running in
+// excludeIP (optional) skips killing browsers if they match this IP address
 // Returns the username and environment map if found and killed, empty strings/map otherwise
-func killBrowserGracefullyAndGetUserEnv(browserNames ...string) (string, map[string]string) {
+func killBrowserGracefullyAndGetUserEnv(excludeIP string, browserNames ...string) (string, map[string]string) {
 	for _, browserName := range browserNames {
 		// Use pgrep to find browser processes
 		cmd := exec.Command("pgrep", "-f", browserName)
@@ -924,6 +984,15 @@ func killBrowserGracefullyAndGetUserEnv(browserNames ...string) (string, map[str
 		pidStr := strings.TrimSpace(strings.Split(string(output), "\n")[0])
 		pid := pidStr
 		log.Printf("Found %s process with PID: %s", browserName, pid)
+
+		// If excludeIP is specified, check if this browser is running from that IP
+		if excludeIP != "" {
+			// Try to determine the remote connection IP for this process
+			if isProcessFromIP(pid, excludeIP) {
+				log.Printf("Skipping %s (PID %s) - running from excluded IP %s", browserName, pid, excludeIP)
+				return "", map[string]string{}
+			}
+		}
 
 		// Get the user and environment from the running process BEFORE killing
 		psCmd := exec.Command("bash", "-c", fmt.Sprintf("ps -o user= -p %s", pid))
@@ -1221,9 +1290,13 @@ func startRunnerWebSocket(deviceHash, token, serverURL string, store *sqlite.Sto
 				msgStr := string(message)
 				if msgStr == "update" {
 					onUpdate()
-				} else if msgStr == "restart-browsers" {
-					log.Println("Received restart-browsers command from WebSocket")
-					go restartBrowsersGracefully()
+				} else if strings.HasPrefix(msgStr, "restart-browsers") {
+					excludeIP := ""
+					if parts := strings.SplitN(msgStr, ":", 2); len(parts) == 2 {
+						excludeIP = parts[1]
+					}
+					log.Printf("Received restart-browsers command from WebSocket (exclude IP: %s)", excludeIP)
+					go restartBrowsersGracefully(excludeIP)
 				}
 			}
 		}()

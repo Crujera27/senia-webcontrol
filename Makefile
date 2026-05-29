@@ -1,4 +1,6 @@
-.PHONY: help build build-server build-runner build-debian test test-server test-runner lint fmt clean docker-up docker-down dev-server dev-runner control-status control-enable control-disable update-gomod2nix
+.PHONY: help build build-server build-runner build-debian test test-server test-runner \
+        lint fmt clean docker-up docker-down dev-server dev-runner \
+        control-status control-enable control-disable update-gomod2nix
 
 help:
 	@echo "Available targets:"
@@ -21,10 +23,11 @@ help:
 	@echo "  docker-down        - Stop docker-compose stack"
 	@echo "  dev-server         - Enter server dev environment"
 	@echo "  dev-runner         - Enter runner dev environment"
+
 build:
 	@echo "Building all components..."
 	@if [ -z "$(SERVER_URL)" ]; then \
-		echo "WARNING: SERVER_URL not specified, using default (http://172.20.191.207:8080) for Debian package"; \
+		echo "WARNING: SERVER_URL not specified, using default (http://127.0.0.1:8080) for Debian package"; \
 		echo "         Set SERVER_URL environment variable to specify server location."; \
 		echo "         Example: make build SERVER_URL=http://172.20.191.207:8080"; \
 		nix build; \
@@ -55,8 +58,7 @@ build-debian:
 		nix build .#debian-package; \
 	else \
 		echo "Using SERVER_URL: $(SERVER_URL)"; \
-		echo "Note: SERVER_URL will be configured during package installation."; \
-		nix build .#debian-package; \
+		SERVER_URL=$(SERVER_URL) nix build .#debian-package; \
 	fi
 
 generate-certs:
@@ -126,8 +128,8 @@ clean:
 	rm -rf result
 	rm -rf build
 	rm -rf coverage
-	find server -name "*.ego.go" -type f -delete
-	find runner -name "*.ego.go" -type f -delete
+	# ego-generated files live only under server/internal/templates
+	find server/internal/templates -name "*.ego.go" -type f -delete
 	rm -f server/cmd/server/server
 	rm -f runner/cmd/runner/runner
 	rm -f runner/cmd/senia-webcontrol/senia-webcontrol
@@ -168,14 +170,12 @@ dev-runner:
 dev:
 	nix develop
 
-# Convenience targets for development
 run-server-local:
 	cd server && go run ./cmd/server/main.go
 
 run-runner-local:
 	cd runner && sudo go run ./cmd/runner/main.go
 
-# Database operations
 db-migrate:
 	@echo "Migrations are handled by docker-entrypoint-initdb.d"
 	@echo "See server/migrations/001_init_schema.sql"
@@ -183,18 +183,17 @@ db-migrate:
 db-shell:
 	docker-compose exec mariadb mysql -u root -p
 
-# Package targets
 install-debian:
 	@echo "Building Debian package..."
 	nix build .#debian-package
-	@echo "Install with: sudo dpkg -i result/*.deb"
+	@echo "Install with: sudo dpkg -i result/debian/*.deb"
 
 reinstall-debian:
 	@echo "Removing old package..."
 	sudo dpkg -r swc || true
 	@echo "Building and installing new package..."
 	nix build .#debian-package
-	sudo dpkg -i result/*.deb
+	sudo dpkg -i result/debian/*.deb
 
 remove-debian:
 	sudo dpkg -r swc
@@ -205,7 +204,6 @@ status-runner:
 logs-runner:
 	journalctl -u swc -f
 
-# Control script targets (requires package installed)
 control-status:
 	@if command -v swc &> /dev/null; then \
 		sudo swc status; \
@@ -232,6 +230,7 @@ control-disable:
 
 control-help:
 	swc help
+
 watch-server:
 	cd server && go run ./cmd/server/main.go & \
 	watchexec -r 'go build ./cmd/server'
@@ -246,16 +245,15 @@ check-server-health:
 check-runner-health:
 	curl http://127.0.0.1:9999/health
 
-# Documentation
 docs:
 	@echo "See README.md for full documentation"
 	@echo "See STRUCTURE.md for architecture details"
 	@echo "See CHANGELOG.md for version history"
 
-# CI/CD simulation
-ci: lint test build
+ci: lint test
+	@$(MAKE) build SERVER_URL=$(SERVER_URL)
 
-# Release workflow
-release: clean build lint test
+release: clean lint test
+	@$(MAKE) build SERVER_URL=$(SERVER_URL)
 	@echo "Release ready!"
 	@echo "Next: git tag v1.0.0 && git push --tags"
